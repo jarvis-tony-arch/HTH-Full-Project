@@ -168,8 +168,8 @@ class _WorkingScreenState extends State<WorkingScreen> {
               // Shimmer preview of the result card that's coming.
               if (!reduce)
                 Shimmer.fromColors(
-                  baseColor: const Color(0xFFEFE6D6),
-                  highlightColor: const Color(0xFFFFFDF8),
+                  baseColor: const Color(0x33FFFFFF),
+                  highlightColor: const Color(0x66FFF8EC),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _bar(220, 22),
                     const SizedBox(height: 14),
@@ -190,7 +190,7 @@ class _WorkingScreenState extends State<WorkingScreen> {
   Widget _bar(double w, double h, {double r = 8}) => Container(
         width: w,
         height: h,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(r)),
+        decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(r)),
       );
 
   Widget _errorView(TextTheme t, Color accent) {

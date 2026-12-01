@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme.dart';
-import '../resolve/home_screen.dart';
+
+import '../../design/glass.dart';
+import '../../design/tokens.dart';
+import '../home/home_shell.dart';
 import 'history_store.dart';
 import 'link_parser.dart';
 import 'result_screen.dart';
@@ -12,7 +15,7 @@ import 'rtheme.dart';
 import 'settings_sheet.dart';
 import 'share_listener.dart';
 
-/// Front door: how to use, paste a link, recent checks.
+/// "Check" tab: hero, paste-a-link panel, how-to strip, recent checks, demos.
 class ReviewHome extends StatefulWidget {
   const ReviewHome({super.key});
   @override
@@ -52,148 +55,210 @@ class _ReviewHomeState extends State<ReviewHome> {
 
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
     final t = Theme.of(context).textTheme;
     final history = context.watch<HistoryStore>().items;
-    var i = 0;
-    Widget a(Widget w) => Appear(index: i++, child: w);
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(9)),
-            child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 19),
-          ),
-          const SizedBox(width: 10),
-          const Text('HTH'),
-        ]),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.tune_rounded),
-            onPressed: () => showSettingsSheet(context),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(padding: const EdgeInsets.fromLTRB(18, 4, 18, 28), children: [
-          a(Text('Check a product before you buy', style: t.headlineMedium)),
-          const SizedBox(height: 8),
-          a(Text('HTH reads the reviews for you and tells you, in plain words, if it\'s really what it looks like.',
-              style: t.bodyLarge?.copyWith(color: c.muted))),
-          const SizedBox(height: 20),
-          a(const _HowTo()),
-          const SizedBox(height: 16),
-          a(Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Or paste a link', style: t.titleMedium),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _link,
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.go,
-                  onSubmitted: (_) => _check(),
-                  decoration: InputDecoration(
-                    hintText: 'https://www.amazon.in/…',
-                    suffixIcon: IconButton(tooltip: 'Paste', icon: const Icon(Icons.content_paste_rounded), onPressed: _paste),
-                  ),
+    final demo = context.watch<DemoSettings>().on;
+    var i = 1;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(T.gutter, T.s3, T.gutter, T.navClearance),
+      children: [
+        const SizedBox(height: T.s2),
+        Reveal(
+          index: i++,
+          child: Text('Know before\nyou buy.', style: t.displaySmall?.copyWith(fontSize: T.heroSize(context))),
+        ),
+        const SizedBox(height: T.s2),
+        Reveal(
+          index: i++,
+          child: Text('Share a product from Amazon, Flipkart or Myntra. HTH reads the reviews and gives you a clear verdict.',
+              style: t.bodyLarge),
+        ),
+        const SizedBox(height: T.s4),
+        Reveal.fromRight(
+          index: i++,
+          child: GlassCard(
+            blur: true,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('PASTE A PRODUCT LINK',
+                  style: TextStyle(color: T.label, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _link,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => _check(),
+                style: const TextStyle(color: T.cream50, fontSize: 15),
+                decoration: const InputDecoration(
+                  hintText: 'https://www.amazon.in/…',
+                  prefixIcon: Icon(Icons.link_rounded),
                 ),
-                const SizedBox(height: 12),
-                FilledButton(onPressed: _check, child: const Text('Check reviews')),
+              ),
+              const SizedBox(height: T.s2),
+              Row(children: [
+                PillButton('Check reviews', icon: Icons.arrow_forward_rounded, onPressed: _check),
+                const SizedBox(width: 4),
+                TextButton(onPressed: _paste, child: const Text('Paste link')),
               ]),
-            ),
-          )),
-          if (context.watch<DemoSettings>().on) ...[
-            const SizedBox(height: 24),
-            a(const _DemoProducts()),
-          ],
-          if (history.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            a(Text('RECENT CHECKS', style: TextStyle(fontSize: 13, letterSpacing: 0.8, fontWeight: FontWeight.w800, color: c.muted))),
-            const SizedBox(height: 8),
-            for (final h in history.take(8)) a(_HistoryTile(h)),
-          ],
-          const SizedBox(height: 24),
-          a(Center(
-            child: TextButton.icon(
-              onPressed: () => Navigator.of(context).push(AppTheme.route(const ResolveHomeScreen())),
-              icon: const Icon(Icons.support_agent_rounded),
-              label: const Text('Got a problem after buying? Get help'),
-              style: TextButton.styleFrom(foregroundColor: c.muted),
-            ),
-          )),
-        ]),
-      ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: T.s4),
+        Reveal(index: i++, child: const _HowTo()),
+        if (history.isNotEmpty) ...[
+          const SizedBox(height: T.s4 + 4),
+          Reveal(
+            index: i++,
+            child: SectionTitle('Recent checks',
+                trailing: TextButton(onPressed: () => HomeShell.tab.value = 1, child: const Text('See all'))),
+          ),
+          for (final h in history.take(3)) Reveal.fromRight(index: i++, child: HistoryTile(h)),
+        ],
+        if (demo) ...[
+          const SizedBox(height: T.s3),
+          Reveal(index: i++, child: const _DemoProducts()),
+        ],
+      ],
     );
   }
 }
 
-class _HistoryTile extends StatelessWidget {
-  final SavedAnalysis h;
-  const _HistoryTile(this.h);
+/// "History" tab: every saved check, swipe to delete.
+class HistoryTab extends StatelessWidget {
+  const HistoryTab({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
+    final t = Theme.of(context).textTheme;
+    final history = context.watch<HistoryStore>().items;
+    var i = 0;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(T.gutter, T.s3, T.gutter, T.navClearance),
+      children: [
+        Reveal(index: i++, child: Text('History', style: t.headlineLarge)),
+        const SizedBox(height: T.s1),
+        Reveal(
+          index: i++,
+          child: Text('Products you checked. Saved on this phone only. Swipe left to remove.', style: t.bodyMedium),
+        ),
+        const SizedBox(height: T.s3),
+        if (history.isEmpty)
+          Reveal(
+            index: i++,
+            child: GlassCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.inventory_2_outlined, color: T.cream200, size: 28),
+                const SizedBox(height: 12),
+                Text('Nothing checked yet', style: t.titleMedium),
+                const SizedBox(height: 4),
+                Text('Share a product to HTH, or paste a link on the Check tab.', style: t.bodyMedium),
+                const SizedBox(height: T.s2),
+                PillButton.secondary('Check a product',
+                    icon: Icons.arrow_forward_rounded, onPressed: () => HomeShell.tab.value = 0),
+              ]),
+            ),
+          ),
+        for (final h in history) Reveal.fromRight(index: i++, child: HistoryTile(h)),
+      ],
+    );
+  }
+}
+
+String _day(DateTime d) {
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]}';
+}
+
+/// A checked product: photo, title, verdict badge, reviews read and date.
+class HistoryTile extends StatelessWidget {
+  final SavedAnalysis h;
+  const HistoryTile(this.h, {super.key});
+  @override
+  Widget build(BuildContext context) {
     final v = h.verdict;
-    final color = RC.verdict(v['color'] as String?);
-    final img = (h.product['image'] ?? '') as String;
+    final n = h.result['reviews_analysed'];
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Dismissible(
         key: ValueKey(h.id),
         direction: DismissDirection.endToStart,
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 20),
-          decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(22)),
-          child: const Icon(Icons.delete_outline_rounded),
+          padding: const EdgeInsets.only(right: 24),
+          decoration: BoxDecoration(color: T.coralSoft, borderRadius: BorderRadius.circular(T.rCard)),
+          child: const Icon(Icons.delete_outline_rounded, color: T.coral400),
         ),
         onDismissed: (_) => context.read<HistoryStore>().remove(h.id),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => Navigator.of(context).push(reviewRoute(ResultScreen(result: h.result, demo: h.demo))),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: img.isEmpty
-                      ? Container(width: 52, height: 52, color: c.line, child: Icon(Icons.shopping_bag_outlined, color: c.muted))
-                      : Image.network(img, width: 52, height: 52, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 52, height: 52, color: c.line)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(h.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text('${v['label'] ?? ''}${h.demo ? ' · Demo' : ''}',
-                            style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
-                      ),
-                    ]),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded, color: c.muted),
-              ]),
-            ),
-          ),
+        child: ProductTile(
+          title: h.title,
+          image: (h.product['image'] ?? '') as String,
+          verdict: '${v['label'] ?? ''}',
+          verdictColor: RC.verdict(v['color'] as String?),
+          meta: [if (n != null) '$n reviews', 'Checked ${_day(h.savedAt)}'].join(' · '),
+          demo: h.demo,
+          onTap: () => Navigator.of(context).push(reviewRoute(ResultScreen(result: h.result, demo: h.demo))),
         ),
       ),
     );
   }
 }
 
-/// Three steps, highlighted in turn (static when reduce-motion is on).
+/// Glass row for a product (history, demos).
+class ProductTile extends StatelessWidget {
+  final String title, image, verdict, meta;
+  final Color verdictColor;
+  final bool demo;
+  final VoidCallback onTap;
+  const ProductTile({
+    super.key,
+    required this.title,
+    required this.image,
+    required this.verdict,
+    required this.verdictColor,
+    required this.meta,
+    required this.onTap,
+    this.demo = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(T.rSmall),
+          child: Container(
+            width: 60,
+            height: 60,
+            color: T.glass,
+            child: image.isEmpty
+                ? const Icon(Icons.shopping_bag_outlined, color: T.cream200)
+                : Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: T.cream50, fontWeight: FontWeight.w600, fontSize: 15, height: 1.3)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (verdict.isNotEmpty) GlassBadge(verdict, color: verdictColor),
+              if (demo) const GlassBadge('Demo'),
+              Text(meta, style: const TextStyle(color: T.label, fontSize: 12.5)),
+            ]),
+          ]),
+        ),
+        const SizedBox(width: 6),
+        const Icon(Icons.chevron_right_rounded, color: T.label),
+      ]),
+    );
+  }
+}
+
+/// How to use, as a feature strip whose active step cycles (static with
+/// reduce-motion).
 class _HowTo extends StatefulWidget {
   const _HowTo();
   @override
@@ -209,7 +274,9 @@ class _HowToState extends State<_HowTo> {
     super.didChangeDependencies();
     _timer?.cancel();
     if (!reduceMotion(context)) {
-      _timer = Timer.periodic(const Duration(milliseconds: 1600), (_) => setState(() => _step = (_step + 1) % 3));
+      _timer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
+        if (mounted) setState(() => _step = (_step + 1) % 3);
+      });
     }
   }
 
@@ -221,54 +288,16 @@ class _HowToState extends State<_HowTo> {
 
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
-    const steps = [
-      (Icons.storefront_rounded, 'Open any product', 'in the Amazon, Flipkart or Myntra app'),
-      (Icons.share_rounded, 'Tap Share', 'the share button on the product page'),
-      (Icons.fact_check_rounded, 'Choose HTH', 'we read the reviews and give you a verdict'),
-    ];
-    final animate = !reduceMotion(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('How to use', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          for (var k = 0; k < steps.length; k++)
-            AnimatedContainer(
-              duration: Duration(milliseconds: animate ? 300 : 0),
-              curve: Curves.easeOut,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: animate && k == _step ? c.accentSoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(children: [
-                AnimatedScale(
-                  scale: animate && k == _step ? 1.12 : 1,
-                  duration: const Duration(milliseconds: 300),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: k == _step || !animate ? c.accent : c.line,
-                    child: Icon(steps[k].$1, color: Colors.white, size: 20),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${k + 1}. ${steps[k].$2}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-                    Text(steps[k].$3, style: TextStyle(color: c.muted)),
-                  ]),
-                ),
-              ]),
-            ),
-        ]),
-      ),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SectionTitle('How it works'),
+      FeatureStrip(active: _step, items: const [
+        StripItem(Icons.storefront_rounded, 'Open a product', 'in Amazon, Flipkart\nor Myntra'),
+        StripItem(Icons.ios_share_rounded, 'Tap Share', 'on the product\npage'),
+        StripItem(Icons.fact_check_rounded, 'Choose HTH', 'get a verdict\nfrom reviews'),
+      ]),
+    ]);
   }
 }
-
 
 /// Demo mode: real products collected earlier, analysed by the real analyser,
 /// bundled in the app. Works without live shop pages or the server.
@@ -288,29 +317,28 @@ class _DemoProducts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _load(),
       builder: (context, snap) {
         final items = snap.data ?? const [];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('DEMO PRODUCTS', style: TextStyle(fontSize: 13, letterSpacing: 0.8, fontWeight: FontWeight.w800, color: c.muted)),
-          const SizedBox(height: 4),
-          Text("Real reviews collected earlier. Results don't change with the live shops.",style: TextStyle(color: c.muted)),
-          const SizedBox(height: 8),
+          const SectionTitle('Demo products'),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12),
+            child: Text("Real reviews collected earlier. Results don't change with the live shops.",
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
           for (final p in items)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: RC.verdict(p['color'] as String?), shape: BoxShape.circle)),
-                  title: Text('${p['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${p['verdict']} · ${p['note']} · collected ${p['collected']}', style: TextStyle(color: c.muted)),
-                  trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
-                  onTap: () => _open(context, p),
-                ),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ProductTile(
+                title: '${p['title']}',
+                image: '${p['image'] ?? ''}',
+                verdict: '${p['verdict']}',
+                verdictColor: RC.verdict(p['color'] as String?),
+                meta: '${p['note']}',
+                demo: true,
+                onTap: () => _open(context, p),
               ),
             ),
         ]);

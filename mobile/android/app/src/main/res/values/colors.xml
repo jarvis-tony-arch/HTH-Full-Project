@@ -2,4 +2,6 @@
 <resources>
     <!-- HTH navy: launch screen matches the Flutter splash, so start-up is seamless. -->
     <color name="hth_navy">#14213D</color>
+    <!-- Launch screen: navy-950, the colour the Flutter splash fades in from. -->
+    <color name="hth_launch">#0B1230</color>
 </resources>

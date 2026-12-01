@@ -7,11 +7,11 @@ class AppColors {
   AppColors._();
 
   // ─── Brand Colors ───────────────────────────────────────
-  static const Color primaryNavy = Color(0xFF14213D);
-  static const Color primaryIndigo = Color(0xFF22335C);
-  static const Color primaryBlue = Color(0xFFE8634A);
-  static const Color accentTeal = Color(0xFFE8634A);
-  static const Color accentCyan = Color(0xFFF28A70);
+  static const Color primaryNavy = Color(0xFF121B45);
+  static const Color primaryIndigo = Color(0xFF26325F);
+  static const Color primaryBlue = Color(0xFFFF6B57);
+  static const Color accentTeal = Color(0xFFFF6B57);
+  static const Color accentCyan = Color(0xFFFF8A77);
   static const Color accentMint = Color(0xFFF6B09E);
 
   // ─── Gradient Definitions ──────────────────────────────
@@ -24,7 +24,7 @@ class AppColors {
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [primaryNavy, Color(0xFF1C2B4D)],
+    colors: [primaryNavy, Color(0xFF0B1230)],
   );
 
   static const LinearGradient accentGradient = LinearGradient(
@@ -36,7 +36,7 @@ class AppColors {
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF14213D), Color(0xFF1C2B4D), Color(0xFF22335C)],
+    colors: [Color(0xFF0B1230), Color(0xFF121B45), Color(0xFF26325F)],
   );
 
   // ─── Urgency Colors ────────────────────────────────────

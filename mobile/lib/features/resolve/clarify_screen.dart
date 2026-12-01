@@ -49,7 +49,7 @@ class ClarifyScreen extends StatelessWidget {
                     constraints: const BoxConstraints(minHeight: 64),
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(AppTheme.radius),
                       border: Border.all(color: AppColors.line, width: 1.5),
                     ),

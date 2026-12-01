@@ -2,29 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Colours: navy, cream and coral. Navy text on cream (cream on navy in dark
-/// mode), coral as the one brand accent, and green/amber/red ONLY for verdicts.
+import '../../design/glass.dart';
+import '../../design/tokens.dart';
+
+/// Screen colours, mapped onto the design tokens (navy canvas, cream text,
+/// one coral accent). Kept as a small object so existing screens read
+/// `RC.of(context).ink` etc.; there is one (dark, glass) look everywhere.
 class RC {
   final Color bg, card, ink, muted, line, accent, accentSoft;
   final bool dark;
   const RC._(this.bg, this.card, this.ink, this.muted, this.line, this.accent, this.accentSoft, this.dark);
 
-  static const navy = Color(0xFF14213D);
-  static const cream = Color(0xFFFBF5EA);
-  static const coral = Color(0xFFE8634A);
+  static const navy = T.navy900;
+  static const cream = T.cream50;
+  static const coral = T.coral500;
 
-  static const light = RC._(cream, Color(0xFFFFFDF8), navy, Color(0xFF5E6680),
-      Color(0xFFEDE4D3), Color(0xFFD9533A), Color(0xFFFBE3DB), false);
-  static const darkTheme = RC._(Color(0xFF0F1A30), Color(0xFF17233F), Color(0xFFF7F0E3), Color(0xFFA7B0C4),
-      Color(0xFF26355A), Color(0xFFFF8A6E), Color(0xFF3A2A35), true);
+  static const glass = RC._(T.navy900, T.glass, T.cream50, T.cream200, T.glassBorder, T.coral500, T.coralSoft, true);
+  static const light = glass;
+  static const darkTheme = glass;
 
-  static RC of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? darkTheme : light;
+  static RC of(BuildContext context) => glass;
 
   // Verdict colours (used for nothing else).
-  static const good = Color(0xFF1E8E4E);
-  static const caution = Color(0xFFB7791F);
-  static const bad = Color(0xFFC53030);
-  static const grey = Color(0xFF7A8296);
+  static const good = T.good;
+  static const caution = T.caution;
+  static const bad = T.bad;
+  static const grey = T.neutral;
 
   static Color verdict(String? c) => switch (c) {
         'green' => good,
@@ -34,88 +37,167 @@ class RC {
       };
 }
 
-ThemeData reviewTheme(Brightness b) {
-  final c = b == Brightness.dark ? RC.darkTheme : RC.light;
+/// The app's one theme: transparent scaffolds over the shared animated
+/// background, glass cards, pill controls, cream type.
+ThemeData glassTheme() {
   final base = ThemeData(
     useMaterial3: true,
-    brightness: b,
-    colorScheme: ColorScheme.fromSeed(seedColor: c.accent, brightness: b, surface: c.bg, primary: c.accent),
-    scaffoldBackgroundColor: c.bg,
-  );
-  final text = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(bodyColor: c.ink, displayColor: c.ink);
-  return base.copyWith(
-    textTheme: text.copyWith(
-      headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
-      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      bodyLarge: text.bodyLarge?.copyWith(fontSize: 16.5, height: 1.45),
-      bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45, color: c.ink),
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(
+      primary: T.coral500,
+      onPrimary: T.navy950,
+      secondary: T.coral400,
+      onSecondary: T.navy950,
+      surface: T.navy900,
+      onSurface: T.cream50,
+      onSurfaceVariant: T.cream200,
+      outline: T.glassBorder,
+      outlineVariant: T.glassBorder,
+      surfaceContainerHighest: T.navy700,
+      error: T.bad,
     ),
+    scaffoldBackgroundColor: Colors.transparent,
+    canvasColor: T.navy900,
+    focusColor: const Color(0x33FF6B57),
+    splashFactory: InkSparkle.splashFactory,
+  );
+  final f = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(bodyColor: T.cream200, displayColor: T.cream50);
+  TextStyle? head(TextStyle? s, double size, [FontWeight w = FontWeight.w500, double h = 1.08]) =>
+      s?.copyWith(fontSize: size, fontWeight: w, height: h, letterSpacing: -0.03 * size, color: T.cream50);
+  final text = f.copyWith(
+    displaySmall: head(f.displaySmall, 44, FontWeight.w500, 1.0),
+    headlineLarge: head(f.headlineLarge, 36),
+    headlineMedium: head(f.headlineMedium, 30),
+    headlineSmall: head(f.headlineSmall, 24, FontWeight.w600, 1.15),
+    titleLarge: f.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w600, color: T.cream50, letterSpacing: -0.3),
+    titleMedium: f.titleMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700, color: T.cream50, letterSpacing: -0.1),
+    titleSmall: f.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: T.cream50),
+    bodyLarge: f.bodyLarge?.copyWith(fontSize: 16, height: 1.5, color: T.cream200),
+    bodyMedium: f.bodyMedium?.copyWith(fontSize: 15, height: 1.5, color: T.cream200),
+    bodySmall: f.bodySmall?.copyWith(fontSize: 12, color: T.label),
+    labelLarge: f.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+  );
+  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rPill));
+  return base.copyWith(
+    textTheme: text,
+    iconTheme: const IconThemeData(color: T.cream50),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.bg,
-      foregroundColor: c.ink,
+      backgroundColor: Colors.transparent,
+      foregroundColor: T.cream50,
       elevation: 0,
       scrolledUnderElevation: 0,
-      systemOverlayStyle: (c.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      centerTitle: false,
+      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: c.bg,
-        systemNavigationBarIconBrightness: c.dark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: T.navy950,
+        systemNavigationBarIconBrightness: Brightness.light,
       ),
-      titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 19, fontWeight: FontWeight.w700, color: c.ink),
+      titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.w600, color: T.cream50),
     ),
     cardTheme: CardThemeData(
-      color: c.card,
+      color: T.glass,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: c.line)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(T.rCard),
+        side: const BorderSide(color: T.glassBorder),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c.accent,
-        foregroundColor: c.dark ? RC.navy : Colors.white,
-        minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: T.coral500,
+        foregroundColor: T.navy950,
+        disabledBackgroundColor: T.glass,
+        minimumSize: const Size(52, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        shape: pill,
         textStyle: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700),
-      ),
+      ).copyWith(overlayColor: const WidgetStatePropertyAll(Color(0x22FFF8EC))),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: c.ink,
-        minimumSize: const Size(48, 50),
-        side: BorderSide(color: c.line, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        foregroundColor: T.cream50,
+        backgroundColor: T.glass,
+        minimumSize: const Size(48, 52),
+        side: const BorderSide(color: T.glassBorder),
+        shape: pill,
         textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: T.cream50,
+        minimumSize: const Size(48, 48),
+        shape: pill,
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: T.cream50, minimumSize: const Size(48, 48)),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.card,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      hintStyle: GoogleFonts.plusJakartaSans(color: c.muted, fontSize: 15),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c.line, width: 1.5)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c.line, width: 1.5)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c.accent, width: 2)),
+      fillColor: const Color(0x0FFFFFFF),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      hintStyle: GoogleFonts.plusJakartaSans(color: T.label, fontSize: 15),
+      labelStyle: GoogleFonts.plusJakartaSans(color: T.cream200),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: T.glassBorder)),
+      enabledBorder:
+          OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: T.glassBorder)),
+      focusedBorder:
+          OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: T.coral500, width: 2)),
+      suffixIconColor: T.cream200,
+      prefixIconColor: T.cream200,
     ),
-    dividerTheme: DividerThemeData(color: c.line, space: 1),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: T.glass,
+      selectedColor: T.coralSoft,
+      side: const BorderSide(color: T.glassBorder),
+      shape: pill,
+      labelStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600, color: T.cream50),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    ),
+    listTileTheme: const ListTileThemeData(iconColor: T.cream200, textColor: T.cream50),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? T.navy950 : T.cream200),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? T.coral500 : T.glass),
+      trackOutlineColor: const WidgetStatePropertyAll(T.glassBorder),
+    ),
+    dividerTheme: const DividerThemeData(color: T.glassBorder, space: 1),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: T.coral500, linearTrackColor: T.glassBorder),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      backgroundColor: T.navy700,
+      contentTextStyle: GoogleFonts.plusJakartaSans(color: T.cream50, fontSize: 14.5),
+      actionTextColor: T.coral400,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rSmall)),
     ),
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: c.card,
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: T.navy900,
+      modalBackgroundColor: T.navy900,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      dragHandleColor: T.glassBorder,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        side: BorderSide(color: T.glassBorder),
+      ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent, linearTrackColor: c.line),
+    dialogTheme: DialogThemeData(
+      backgroundColor: T.navy900,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rCard), side: const BorderSide(color: T.glassBorder)),
+    ),
+    expansionTileTheme: const ExpansionTileThemeData(iconColor: T.cream200, collapsedIconColor: T.cream200),
     pageTransitionsTheme: smoothTransitions,
   );
 }
 
-/// One smooth page transition everywhere (fade + slight slide, Android 14 style).
+/// Kept for older call sites: the same theme whatever the phone's setting.
+ThemeData reviewTheme(Brightness _) => glassTheme();
+
+/// One page transition everywhere: fade + 20px rise.
 const smoothTransitions = PageTransitionsTheme(builders: {
-  TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-  TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+  TargetPlatform.android: GlassPageTransitionsBuilder(),
+  TargetPlatform.iOS: GlassPageTransitionsBuilder(),
 });
 
 /// Soft, bouncy scrolling on every list.
@@ -125,57 +207,23 @@ class SmoothScroll extends MaterialScrollBehavior {
   ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics();
 }
 
-/// Pushes a review-analyser screen with the light or dark theme to match the phone.
-Route<T> reviewRoute<T>(Widget page) => MaterialPageRoute<T>(
-      builder: (context) => Theme(
-        data: reviewTheme(MediaQuery.platformBrightnessOf(context)),
-        child: page,
-      ),
-    );
+/// Pushes a screen (the theme is app-wide; kept for existing call sites).
+Route<T> reviewRoute<T>(Widget page) => MaterialPageRoute<T>(builder: (_) => page);
 
-bool reduceMotion(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+bool reduceMotion(BuildContext context) => T.reduceMotion(context);
 
-/// Staggered fade + slide in, ≤ 350ms, off with reduce-motion.
-class Appear extends StatefulWidget {
+/// Staggered entrance used across the review screens.
+class Appear extends StatelessWidget {
   final Widget child;
   final int index;
-  const Appear({super.key, required this.child, this.index = 0});
+  final bool fromRight;
+  const Appear({super.key, required this.child, this.index = 0, this.fromRight = false});
   @override
-  State<Appear> createState() => _AppearState();
+  Widget build(BuildContext context) =>
+      fromRight ? Reveal.fromRight(index: index, child: child) : Reveal(index: index, child: child);
 }
 
-class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (reduceMotion(context)) {
-      _c.value = 1;
-    } else if (!_c.isAnimating && _c.value == 0) {
-      Future.delayed(Duration(milliseconds: 50 * widget.index.clamp(0, 8)), () {
-        if (mounted) _c.forward();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
-    return FadeTransition(
-      opacity: a,
-      child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: widget.child),
-    );
-  }
-}
-
-/// A number that counts up (≤ 400ms).
+/// A number that counts up (≤ 600ms).
 class CountUp extends StatelessWidget {
   final double value;
   final String Function(double) format;
@@ -186,35 +234,44 @@ class CountUp extends StatelessWidget {
     if (reduceMotion(context)) return Text(format(value), style: style);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 600),
+      curve: T.enter,
       builder: (_, v, __) => Text(format(v), style: style),
     );
   }
 }
 
-/// A bar that fills to [value] (0..1) once (≤ 400ms).
+/// A bar that fills to [value] (0..1) once, with a soft glow.
 class FillBar extends StatelessWidget {
   final double value;
   final Color color;
   final Color? back;
   final double height;
-  const FillBar({super.key, required this.value, required this.color, this.back, this.height = 10});
+  const FillBar({super.key, required this.value, required this.color, this.back, this.height = 8});
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
     Widget bar(double v) => ClipRRect(
           borderRadius: BorderRadius.circular(height),
           child: Stack(children: [
-            Container(height: height, color: back ?? c.line),
-            FractionallySizedBox(widthFactor: v.clamp(0, 1), child: Container(height: height, color: color)),
+            Container(height: height, color: back ?? T.glassBorder),
+            FractionallySizedBox(
+              widthFactor: v.clamp(0, 1),
+              child: Container(
+                height: height,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(height),
+                  boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 8)],
+                ),
+              ),
+            ),
           ]),
         );
     if (reduceMotion(context)) return bar(value);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOutCubic,
+      duration: T.hero,
+      curve: T.enter,
       builder: (_, v, __) => bar(v),
     );
   }

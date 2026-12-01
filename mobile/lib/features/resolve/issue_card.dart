@@ -300,7 +300,7 @@ class _Deadline extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: passed ? AppColors.warnSoft : Colors.white,
+        color: passed ? AppColors.warnSoft : AppColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: passed ? AppColors.warn : AppColors.line),
       ),

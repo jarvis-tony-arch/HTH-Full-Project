@@ -21,6 +21,8 @@ void main() {
     expect(find.text('Should you buy it?'), findsOneWidget);
     expect(find.text(result['verdict']['label'] as String), findsOneWidget);
     expect(find.text('Is it like the photo?'), findsOneWidget);
+    // Sections below the hero verdict are built as the list scrolls.
+    await tester.scrollUntilVisible(find.text('What buyers say'), 300);
     expect(find.text('What buyers say'), findsOneWidget);
   });
 
