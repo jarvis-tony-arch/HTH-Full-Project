@@ -1,13 +1,13 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class Pal {
   Pal._();
-  static const Color bg = Color(0xFF060E1E);
-  static const Color nav = Color(0xFF0A1628);
-  static const Color card = Color(0xFF0F1E35);
-  static const Color border = Color(0xFF1E3A5F);
-  static const Color blue = Color(0xFF2563EB);
-  static const Color lightBlue = Color(0xFF60A5FA);
+  static const Color bg = Color(0xFF0F1A30);
+  static const Color nav = Color(0xFF14213D);
+  static const Color card = Color(0xFF17233F);
+  static const Color border = Color(0xFF2A3A5C);
+  static const Color blue = Color(0xFFE8634A); // coral (name kept for old screens)
+  static const Color lightBlue = Color(0xFFFFA58F);
   static const Color green = Color(0xFF16A34A);
   static const Color red = Color(0xFFDC2626);
   static const Color orange = Color(0xFFEA580C);

@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../features/reviews/rtheme.dart' show smoothTransitions;
 
 /// Calm, friendly light theme for the "get help" flow.
 /// One brand colour, a soft accent per section, rounded 20px cards,
 /// big tap targets (>= 48px) and text that scales with system font size.
 class AppColors {
   AppColors._();
-  static const brand = Color(0xFF2F5BEA);
-  static const brandDark = Color(0xFF1E3FB0);
-  static const bg = Color(0xFFF6F7FB);
-  static const card = Colors.white;
-  static const ink = Color(0xFF17213A);
-  static const muted = Color(0xFF5B6478);
-  static const line = Color(0xFFE3E7F0);
+  static const brand = Color(0xFFD9533A); // coral
+  static const brandDark = Color(0xFFB63F29);
+  static const bg = Color(0xFFFBF5EA); // cream
+  static const card = Color(0xFFFFFDF8);
+  static const ink = Color(0xFF14213D); // navy
+  static const muted = Color(0xFF5E6680);
+  static const line = Color(0xFFEDE4D3);
 
   // Section accents
-  static const shopping = Color(0xFF2F5BEA);
-  static const shoppingSoft = Color(0xFFE8EEFF);
-  static const travel = Color(0xFF0E8F86);
-  static const travelSoft = Color(0xFFE1F5F2);
+  static const shopping = Color(0xFFD9533A);
+  static const shoppingSoft = Color(0xFFFBE3DB);
+  static const travel = Color(0xFF2B4170);
+  static const travelSoft = Color(0xFFE4E8F1);
 
   // Status
   static const good = Color(0xFF1E8E4E);
@@ -47,6 +48,7 @@ class AppTheme {
         seedColor: AppColors.brand,
         brightness: Brightness.light,
         surface: AppColors.bg,
+        primary: AppColors.brand,
       ),
       scaffoldBackgroundColor: AppColors.bg,
     );
@@ -109,7 +111,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.card,
         contentPadding: const EdgeInsets.all(18),
         hintStyle: GoogleFonts.plusJakartaSans(color: AppColors.muted, fontSize: 17),
         border: OutlineInputBorder(
@@ -132,7 +134,7 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.card,
         showDragHandle: true,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -142,9 +144,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      }),
+      pageTransitionsTheme: smoothTransitions,
     );
   }
 

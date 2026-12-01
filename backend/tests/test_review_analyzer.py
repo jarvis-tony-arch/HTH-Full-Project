@@ -159,14 +159,14 @@ def test_cross_platform_gap_and_cheapest():
 
 
 def test_independent_not_set_up_is_reported_not_invented():
-    xp = ra.cross_platform([], [], [], {"youtube": {"configured": False}, "reddit": {"configured": False}}, {}, {})
+    xp = ra.cross_platform([], [], [], {"youtube": {"configured": False}}, {}, {})
     assert xp["independent"]["available"] is False
     assert "set up" in xp["independent"]["text"]
     assert xp["independent"]["sources"] == []
 
 
-def test_independent_youtube_only_leaves_reddit_out():
-    ops = {"youtube": {"configured": True, "items": []}, "reddit": {"configured": False}}
+def test_independent_youtube_none_found():
+    ops = {"youtube": {"configured": True, "items": []}}
     xp = ra.cross_platform([], [], [], ops, {}, {})
     assert [s["source"] for s in xp["independent"]["sources"]] == ["youtube"]
     assert xp["independent"]["text"] == "No YouTube opinions found"

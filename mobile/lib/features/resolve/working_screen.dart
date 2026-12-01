@@ -168,8 +168,8 @@ class _WorkingScreenState extends State<WorkingScreen> {
               // Shimmer preview of the result card that's coming.
               if (!reduce)
                 Shimmer.fromColors(
-                  baseColor: const Color(0xFFE9ECF3),
-                  highlightColor: Colors.white,
+                  baseColor: const Color(0xFFEFE6D6),
+                  highlightColor: const Color(0xFFFFFDF8),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _bar(220, 22),
                     const SizedBox(height: 14),

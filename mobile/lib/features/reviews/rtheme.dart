@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Colours for the review analyser. Navy text on off-white (dark mode too),
-/// one brand accent, and green/amber/red ONLY for verdicts.
+/// Colours: navy, cream and coral. Navy text on cream (cream on navy in dark
+/// mode), coral as the one brand accent, and green/amber/red ONLY for verdicts.
 class RC {
   final Color bg, card, ink, muted, line, accent, accentSoft;
   final bool dark;
   const RC._(this.bg, this.card, this.ink, this.muted, this.line, this.accent, this.accentSoft, this.dark);
 
-  static const light = RC._(Color(0xFFF7F6F2), Colors.white, Color(0xFF14213D), Color(0xFF5C6680),
-      Color(0xFFE4E3DC), Color(0xFF3557D6), Color(0xFFE8EDFC), false);
-  static const darkTheme = RC._(Color(0xFF0E1525), Color(0xFF172036), Color(0xFFE8ECF6), Color(0xFF9AA4BC),
-      Color(0xFF263150), Color(0xFF7D97FF), Color(0xFF1F2A4D), true);
+  static const navy = Color(0xFF14213D);
+  static const cream = Color(0xFFFBF5EA);
+  static const coral = Color(0xFFE8634A);
+
+  static const light = RC._(cream, Color(0xFFFFFDF8), navy, Color(0xFF5E6680),
+      Color(0xFFEDE4D3), Color(0xFFD9533A), Color(0xFFFBE3DB), false);
+  static const darkTheme = RC._(Color(0xFF0F1A30), Color(0xFF17233F), Color(0xFFF7F0E3), Color(0xFFA7B0C4),
+      Color(0xFF26355A), Color(0xFFFF8A6E), Color(0xFF3A2A35), true);
 
   static RC of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? darkTheme : light;
 
@@ -69,7 +73,7 @@ ThemeData reviewTheme(Brightness b) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: c.accent,
-        foregroundColor: c.dark ? const Color(0xFF0E1525) : Colors.white,
+        foregroundColor: c.dark ? RC.navy : Colors.white,
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700),
@@ -103,10 +107,22 @@ ThemeData reviewTheme(Brightness b) {
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-    }),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent, linearTrackColor: c.line),
+    pageTransitionsTheme: smoothTransitions,
   );
+}
+
+/// One smooth page transition everywhere (fade + slight slide, Android 14 style).
+const smoothTransitions = PageTransitionsTheme(builders: {
+  TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+  TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+});
+
+/// Soft, bouncy scrolling on every list.
+class SmoothScroll extends MaterialScrollBehavior {
+  const SmoothScroll();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics();
 }
 
 /// Pushes a review-analyser screen with the light or dark theme to match the phone.

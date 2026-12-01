@@ -15,7 +15,7 @@ flowchart TD
     F -->|match| G[Read reviews on matched listing]
     F -->|possible| Q[Ask: 'Is this the same product?']
     Q -->|yes| G
-    D --> H[POST /independent-opinions<br/>YouTube Data API · Reddit API]
+    D --> H[POST /independent-opinions<br/>YouTube Data API]
     D & G & H --> I[POST /analyze-reviews]
     I --> R[Result screen<br/>verdict · photo meter · aspects · trust · shops · trend · size · why]
     R --> L[(History on the phone)]
@@ -33,7 +33,7 @@ Reviews are read **on the user's phone**, through the page the user's own browse
 | Cross-shop search + orchestration | `cross_platform.dart`, `analysis_job.dart` |
 | Screens | `review_home.dart`, `analyse_screen.dart`, `result_screen.dart`, `settings_sheet.dart`, `rtheme.dart` |
 | Product matching | `backend/app/services/product_matcher.py` → `POST /match-products` |
-| YouTube / Reddit | `backend/app/services/opinions_service.py` → `POST /independent-opinions` |
+| YouTube | `backend/app/services/opinions_service.py` → `POST /independent-opinions` |
 | Review analysis | `backend/app/services/review_analyzer.py` → `POST /analyze-reviews` |
 | Tests / evaluation / demo data | `backend/tests/`, `backend/eval/evaluate.py`, `backend/eval/build_demo.py`, `mobile/test/` |
 
@@ -52,7 +52,7 @@ The original `/analyze`, `/tickets`, `/resolve` and `/sections` endpoints are un
 | Review trust | Generic short 5★ share, TF-IDF (1-2 gram) cosine near-duplicates, sliding-window burst detection, unverified share, star–text sentiment mismatch | `trust_signals` |
 | Trend | Last 60 days vs older: average stars and per-aspect negative share | `trend` |
 | Product matching | Brand match + look-alike brand detection (SequenceMatcher), model-code normalisation ("Airdopes141" = "Airdopes 141"), generation/series conflicts, spec agreement (GB, W, mAh…), TF-IDF char 3-5-gram cosine + token overlap | `product_matcher.py` |
-| Cross-shop comparison | Per-shop listing rating vs sample, gap ≥ 0.7★ with likely reasons (fake complaints, weaker aspects), cheapest confirmed listing, YouTube/Reddit sentiment vs shop sentiment | `cross_platform` |
+| Cross-shop comparison | Per-shop listing rating vs sample, gap ≥ 0.7★ with likely reasons (fake complaints, weaker aspects), cheapest confirmed listing, YouTube sentiment vs shop sentiment | `cross_platform` |
 | Verdict (XAI) | Weighted score from blended stars (shop histogram + sample), complaints, trust, aspects, trend; every deduction becomes a plain reason; real review excerpts as evidence | `star_basis`, `verdict`, `pick_quotes` |
 | Confidence | Review count, number of shops, trust level, rating variance; below 15 reviews: no verdict | `confidence` |
 

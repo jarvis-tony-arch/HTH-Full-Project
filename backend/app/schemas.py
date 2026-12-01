@@ -210,7 +210,6 @@ class OpinionSource(BaseModel):
 class OpinionsResponse(BaseModel):
     query: str
     youtube: OpinionSource
-    reddit: OpinionSource
 
 
 class ReviewSourceIn(BaseModel):

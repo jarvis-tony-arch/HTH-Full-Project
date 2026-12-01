@@ -8,7 +8,7 @@ Every step is a separate, explainable function (no black box, no PyTorch):
   trust_signals          generic 5-stars, near-duplicates, bursts, unverified, star/text mismatch
   trend                  last ~60 days vs older, per aspect
   cross_platform         ratings per shop, big gaps + likely reasons, cross-posted reviews,
-                         cheapest confirmed listing, YouTube/Reddit vs shop reviews
+                         cheapest confirmed listing, YouTube vs shop reviews
   verdict                Good buy / Buy with caution / Avoid + reasons + real quotes
   size_advice            clothing only, when reviews support it
   confidence             says plainly when data is thin or mixed
@@ -452,7 +452,7 @@ def trend(reviews: list[dict], collected_on: str) -> dict:
 
 # ─── 6. Cross-platform comparison ─────────────────────────────────────
 PLATFORM_LABELS = {"amazon": "Amazon", "flipkart": "Flipkart", "myntra": "Myntra", "ajio": "AJIO", "nykaa": "Nykaa",
-                   "croma": "Croma", "reliance": "Reliance Digital", "youtube": "YouTube", "reddit": "Reddit"}
+                   "croma": "Croma", "reliance": "Reliance Digital", "youtube": "YouTube"}
 
 
 def _avg(xs):
@@ -528,10 +528,10 @@ def _independent(opinions: dict | None, reviews: list[dict]) -> dict:
     if not opinions:
         return {"available": False, "text": "Independent opinions weren't checked", "sources": []}
     items, sources = [], []
-    for src in ("youtube", "reddit"):
+    for src in ("youtube",):
         o = opinions.get(src) or {}
         if not o.get("configured"):
-            continue  # a source without API keys (e.g. Reddit) is simply left out of the result
+            continue  # no API key: left out of the result
         its = o.get("items") or []
         sources.append({"source": src, "label": PLATFORM_LABELS[src], "status": "ok" if its else "none_found",
                         "items": [{"title": i.get("title"), "url": i.get("url"), "channel": i.get("channel")} for i in its[:4]]})
