@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "updated": "2026-11-27",
+  "version": 6,
+  "updated": "2026-12-01",
   "platforms": {
     "amazon": {
       "product_url": "https://www.amazon.in/dp/{id}",
@@ -114,6 +114,57 @@
           "helpful": "upvotes",
           "variant": "styleAttribute"
         }
+      }
+    },
+    "ajio": {
+      "product_url": "https://www.ajio.com/p/{id}",
+      "reviews_url": "https://www.ajio.com/p/{id}",
+      "mode": "pages",
+      "max_pages": 0,
+      "note": "AJIO shows the product, star counts and its first written reviews in data built into the product page. AJIO has few written reviews (often 2-5 per 50+ ratings), so most AJIO checks also lean on the same product found on other shops.",
+      "blocked": {
+        "url_contains": [
+          "/login",
+          "/signin"
+        ],
+        "text_contains": [
+          "Access Denied",
+          "verify you are human"
+        ]
+      },
+      "meta": {
+        "title": "h1",
+        "brand": ".brand-name",
+        "price": ".prod-sp"
+      },
+      "state": {
+        "global": "__PRELOADED_STATE__",
+        "meta": {
+          "title": "product.productDetails.name",
+          "brand": "product.productDetails.brandName",
+          "price": "product.productDetails.price.value",
+          "image": "product.productDetails.images.0.url",
+          "rating": "product.productDetails.ratingsResponse.aggregateRating.averageRating",
+          "rating_count": "product.productDetails.ratingsResponse.aggregateRating.numUserRatings"
+        },
+        "histogram": {
+          "path": "product.productDetails.ratingsResponse.aggregateRating",
+          "count_key": "numUser{n}StarRatings"
+        },
+        "reviews": {
+          "list": "product.productDetails.ratingsResponse.textReview.productReviews",
+          "fields": {
+            "id": "reviewId",
+            "text": "reviewText",
+            "rating": "rating",
+            "date_ms": "createdDate",
+            "helpful": "helpfulContent",
+            "verified": "isVerified"
+          }
+        }
+      },
+      "review": {
+        "card": "__none__"
       }
     }
   },

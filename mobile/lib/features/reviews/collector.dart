@@ -118,10 +118,16 @@ class SourceCollector {
   }
 
   Future<bool> _askUser(String reason) async {
-    if (!interactive) {
+    final signIn = reason.contains('signin') || reason.contains('login');
+    // Sign-in pages never interrupt the user: carry on with the reviews we
+    // have, and offer "sign in for more reviews" on the result instead.
+    // "Are you a person?" checks still go to the user on the shared shop,
+    // because without them nothing can be read at all.
+    if (!interactive || signIn) {
       source.state = SourceState.skipped;
-      source.note = reason.contains('signin') || reason.contains('login')
-          ? '${source.link.platform.label} needs sign-in for more reviews, so only the first ones were read'
+      if (signIn) source.signInWouldHelp = true;
+      source.note = signIn
+          ? '${source.link.platform.label} shows more reviews to signed-in users, so only the first ones were read'
           : '${source.link.platform.label} showed a check page, so only some reviews were read';
       onProgress();
       return false;

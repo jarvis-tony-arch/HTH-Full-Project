@@ -70,8 +70,15 @@ void main() {
       expect(r.link, isNull);
       expect(r.problem, unsupportedMessage);
     });
-    test('AJIO is recognised but not shareable yet', () async {
-      final r = await readSharedText('https://www.ajio.com/x/p/469123456_black',
+    test('AJIO share text is accepted', () async {
+      final r = await readSharedText('Check out this product on AJIO https://www.ajio.com/x/p/469123456_black?',
+          client: MockClient((_) async => http.Response('', 200)));
+      expect(r.problem, isNull);
+      expect(r.link!.platform, Platform.ajio);
+      expect(r.link!.productId, '469123456_black');
+    });
+    test('Nykaa is recognised but not shareable yet', () async {
+      final r = await readSharedText('https://www.nykaa.com/x/p/1234567',
           client: MockClient((_) async => http.Response('', 200)));
       expect(r.problem, unsupportedMessage);
     });

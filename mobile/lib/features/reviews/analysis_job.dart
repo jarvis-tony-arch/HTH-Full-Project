@@ -298,7 +298,8 @@ class AnalysisJob extends ChangeNotifier {
       analysisError = "We read $total reviews but couldn't reach our server to analyse them. Please check your internet and try again.";
       stage = JobStage.failed;
     } else {
-      analysis = res;
+      final needSignIn = {for (final s in sources) if (s.signInWouldHelp) s.platform}.toList();
+      analysis = needSignIn.isEmpty ? res : {...res, 'signin_needed': needSignIn};
       stage = JobStage.done;
     }
     _changed();

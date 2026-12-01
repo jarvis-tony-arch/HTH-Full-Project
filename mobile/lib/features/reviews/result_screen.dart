@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'analyse_screen.dart';
 import 'analysis_job.dart';
+import 'shop_signin_screen.dart';
 import 'link_parser.dart';
 import 'rtheme.dart';
 import '../../design/glass.dart';
@@ -28,6 +30,7 @@ class ResultScreen extends StatelessWidget {
     }
     final cards = <Widget>[
       a(_Header(result: result, demo: demo)),
+      if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),
       if (!noVerdict) ...[
         a(_PhotoMeter(nas: _m('not_as_shown'))),
         a(_Aspects(aspects: _m('aspects'))),
@@ -240,6 +243,62 @@ class _Header extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+/// Optional, never blocking: a shop showed only its first reviews because
+/// the user isn't signed in there. Sign in once inside HTH, then re-check.
+class _SignInForMore extends StatelessWidget {
+  final Map<String, dynamic> result;
+  const _SignInForMore({required this.result});
+
+  Future<void> _go(BuildContext context, ProductLink link) async {
+    final productUrl = '${(result['product'] as Map?)?['url'] ?? link.canonical}';
+    final ok = await Navigator.of(context).push<bool>(reviewRoute(ShopSignInScreen(link: link)));
+    if (ok == true && context.mounted) {
+      Navigator.of(context).pushReplacement(reviewRoute(AnalyseScreen(sharedText: productUrl)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shops = (result['signin_needed'] as List).cast<String>();
+    final link = _linkFor(shops.first);
+    if (link == null) return const SizedBox.shrink();
+    final shop = link.platform.label;
+    return GlassCard(
+      tint: const Color(0x14FF6B57),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.lock_open_rounded, color: T.coral400, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text("$shop shows more reviews when you're signed in", style: Theme.of(context).textTheme.titleMedium)),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+          'This verdict uses the reviews $shop shows to everyone. Sign in to $shop once inside HTH and '
+          'checks will read its full review pages.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: T.s2),
+        PillButton('Sign in for more reviews', icon: Icons.arrow_forward_rounded, onPressed: () => _go(context, link)),
+      ]),
+    );
+  }
+
+  /// The listing for [platform]: the main product, or a matched shop.
+  ProductLink? _linkFor(String platform) {
+    final urls = <String>[
+      '${(result['product'] as Map?)?['url'] ?? ''}',
+      for (final l in (((result['cross_platform'] as Map?)?['listings'] as List?) ?? const []))
+        if (l is Map) '${l['url'] ?? ''}',
+    ];
+    for (final u in urls) {
+      final parsed = Uri.tryParse(u);
+      final l = parsed == null ? null : identify(parsed);
+      if (l != null && l.platform.name == platform) return l;
+    }
+    return null;
   }
 }
 

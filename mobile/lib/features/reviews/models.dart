@@ -154,6 +154,10 @@ class SourceReviews {
   /// Why collection stopped early, in plain words (sign-in skipped, timeout…).
   String note = '';
 
+  /// The shop asked for sign-in before showing more reviews. HTH didn't
+  /// interrupt; the result offers an optional "sign in for more reviews".
+  bool signInWouldHelp = false;
+
   SourceReviews(this.link);
 
   String get platform => link.platform.name;
