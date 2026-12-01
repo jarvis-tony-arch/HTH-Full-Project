@@ -53,7 +53,7 @@ class AnalysisJob extends ChangeNotifier {
   bool _disposed = false;
   final _started = Stopwatch();
   Timer? _watchdog;
-  static const deadline = Duration(seconds: 90);
+  static const deadline = Duration(seconds: 120);
   bool get _pastDeadline => _started.elapsed > deadline;
   final _futures = <Future<void>>[];
   Future<void>? _elsewhere;
@@ -83,7 +83,7 @@ class AnalysisJob extends ChangeNotifier {
 
     _started.start();
     _watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
-      // Keep the whole check under ~90s of our own time. Never cut off a
+      // Keep the whole check under ~2 minutes of our own time. Never cut off a
       // sign-in/check page the user is looking at.
       if (handoffs.isNotEmpty) {
         _started.stop();
@@ -97,7 +97,7 @@ class AnalysisJob extends ChangeNotifier {
       }
     });
     final mainSrc = SourceReviews(link!);
-    final mainDone = _collect(mainSrc, budget: const Duration(seconds: 35), interactive: true);
+    final mainDone = _collect(mainSrc, budget: const Duration(seconds: 50), interactive: true);
 
     // As soon as the product page tells us what this is, look elsewhere.
     while (!_disposed && (mainSrc.meta?.title ?? '').isEmpty && mainSrc.state != SourceState.done &&

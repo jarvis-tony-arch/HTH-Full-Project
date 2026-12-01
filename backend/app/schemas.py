@@ -242,6 +242,12 @@ class AnalyzeReviewsResponse(BaseModel):
     cross_platform: Dict[str, Any]
     size_advice: Optional[Dict[str, Any]] = None
     quotes: List[Dict[str, Any]]
+    # Deeper reading (review_insights.py); optional so older clients and
+    # saved results still validate.
+    category: Optional[Dict[str, Any]] = None
+    details: List[Dict[str, Any]] = []
+    problems: List[Dict[str, Any]] = []
+    sampling: Optional[Dict[str, Any]] = None
 
 
 # ─── Accounts ───────────────────────────────────────────────────────────

@@ -13,6 +13,10 @@ class Review {
   final String variant;
   final int helpful;
 
+  /// '' for the shop's normal (most recent) order; 'critical' when read from
+  /// the shop's 1-3 star list on purpose.
+  final String sample;
+
   const Review({
     required this.platform,
     this.id = '',
@@ -23,6 +27,7 @@ class Review {
     this.verified,
     this.variant = '',
     this.helpful = 0,
+    this.sample = '',
   });
 
   /// Used to drop the same review seen twice (e.g. product page + page 1).
@@ -38,6 +43,7 @@ class Review {
         verified: j['verified'] as bool?,
         variant: (j['variant'] ?? '') as String,
         helpful: (j['helpful'] as num?)?.toInt() ?? 0,
+        sample: (j['sample'] ?? '') as String,
       );
 
   factory Review.fromJson(Map<String, dynamic> j) => Review.fromPage(j['platform'] as String, j);
@@ -52,6 +58,7 @@ class Review {
         'verified': verified,
         'variant': variant,
         'helpful': helpful,
+        if (sample.isNotEmpty) 'sample': sample,
       };
 }
 

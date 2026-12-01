@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "updated": "2026-12-01",
   "platforms": {
     "amazon": {
@@ -7,6 +7,12 @@
       "reviews_url": "https://www.amazon.in/product-reviews/{id}/?sortBy=recent&pageNumber={page}",
       "mode": "pages",
       "max_pages": 10,
+      "critical": {
+        "note": "Amazon's own 'critical reviews' list (1-3 stars).",
+        "reviews_url": "https://www.amazon.in/product-reviews/{id}/?filterByStar=critical&pageNumber={page}",
+        "max_pages": 2,
+        "seconds": 15
+      },
       "blocked": {
         "url_contains": [
           "/ap/signin",
@@ -46,6 +52,12 @@
       "reviews_url": "{flipkart_reviews}&sortOrder=MOST_RECENT&page={page}",
       "mode": "pages",
       "max_pages": 12,
+      "critical": {
+        "note": "Flipkart's own 'Negative first' order: 1-3 star reviews, read on purpose.",
+        "reviews_url": "{flipkart_reviews}&sortOrder=NEGATIVE_FIRST&page={page}",
+        "max_pages": 3,
+        "seconds": 20
+      },
       "blocked": {
         "url_contains": [
           "/account/login",
@@ -60,7 +72,7 @@
       "meta": {},
       "review": {
         "parser": "leaves",
-        "leaf": "[dir=\"auto\"]",
+        "leaf": "div:not(:has(*)), span:not(:has(*))",
         "anchor": "^·\\s",
         "rating": "^[1-5](\\.\\d)?$",
         "variant_prefix": "Review for:",
