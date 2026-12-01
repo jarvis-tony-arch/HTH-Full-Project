@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Any, Dict, List, Optional
+from datetime import datetime
 
 class AnalyzeRequest(BaseModel):
     text: str
@@ -241,3 +242,44 @@ class AnalyzeReviewsResponse(BaseModel):
     cross_platform: Dict[str, Any]
     size_advice: Optional[Dict[str, Any]] = None
     quotes: List[Dict[str, Any]]
+
+
+# ─── Accounts ───────────────────────────────────────────────────────────
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    email: str
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserOut
+
+
+class SavedCheckIn(BaseModel):
+    key: str
+    result: Dict[str, Any]
+    demo: bool = False
+    checked_at: Optional[datetime] = None
+
+
+class SavedCheckOut(BaseModel):
+    key: str
+    title: str
+    platform: str
+    verdict_label: str
+    verdict_color: str
+    demo: bool
+    checked_at: datetime
+    result: Dict[str, Any]

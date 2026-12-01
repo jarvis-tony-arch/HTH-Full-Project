@@ -13,6 +13,7 @@ import 'features/reviews/history_store.dart';
 import 'features/reviews/settings_sheet.dart';
 import 'features/reviews/rtheme.dart';
 import 'design/background.dart';
+import 'features/account/account_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,11 +25,18 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
   await ApiService.load();
-  runApp(const HTHApp());
+  // History first, so a signed-in account can sync into it.
+  final history = HistoryStore();
+  await history.load();
+  final account = AccountStore(history);
+  await account.load();
+  runApp(HTHApp(history: history, account: account));
 }
 
 class HTHApp extends StatelessWidget {
-  const HTHApp({super.key});
+  final HistoryStore history;
+  final AccountStore account;
+  const HTHApp({super.key, required this.history, required this.account});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +46,8 @@ class HTHApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AnalysisProvider()),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => CasesStore()..load()),
-        ChangeNotifierProvider(create: (_) => HistoryStore()..load()),
+        ChangeNotifierProvider.value(value: history),
+        ChangeNotifierProvider.value(value: account),
         ChangeNotifierProvider(create: (_) => DemoSettings()..load()),
       ],
       child: ShareListener(child: MaterialApp(
