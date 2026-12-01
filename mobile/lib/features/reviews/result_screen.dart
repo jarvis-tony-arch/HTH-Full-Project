@@ -23,6 +23,7 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final verdict = _m('verdict');
     final noVerdict = verdict['score'] == null;
+    final problems = ((result['problems'] as List?) ?? const <Object>[]).whereType<Map>().toList();
     var i = 0;
     Widget a(Widget w) {
       final k = i++;
@@ -32,8 +33,13 @@ class ResultScreen extends StatelessWidget {
       a(_Header(result: result, demo: demo)),
       if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),
       if (!noVerdict) ...[
+        if (problems.isNotEmpty) a(_Problems(problems: problems)),
         a(_PhotoMeter(nas: _m('not_as_shown'))),
-        a(_Aspects(aspects: _m('aspects'))),
+        a(_Aspects(
+          aspects: _m('aspects'),
+          details: ((result['details'] as List?) ?? const []).cast<Map>(),
+          category: '${_m('category')['label'] ?? ''}',
+        )),
         a(_Trust(trust: _m('trust'))),
         if (result['size_advice'] is Map && (result['size_advice'] as Map)['advice'] != null)
           a(_SizeCard(size: _m('size_advice'))),
@@ -302,6 +308,60 @@ class _SignInForMore extends StatelessWidget {
   }
 }
 
+/// Specific faults buyers report ("Stopped working", "Skin reaction"...),
+/// with the share of buyers. Tap a row for their own words.
+class _Problems extends StatelessWidget {
+  final List<Map> problems;
+  const _Problems({required this.problems});
+  @override
+  Widget build(BuildContext context) {
+    final c = RC.of(context);
+    final rows = problems.take(5).toList();
+    return _CardBox(
+      title: 'Problems buyers report',
+      subtitle: 'Share of buyers who mention each one · tap to read them',
+      child: Column(children: [
+        for (final p in rows)
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _showQuotes(context, '${p['label']}', const [], (p['examples'] as List? ?? const []).cast<Map>()),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Semantics(
+                button: true,
+                label: '${p['label']}: ${_pct(p['share'])} of buyers, ${p['count']} reviews',
+                excludeSemantics: true,
+                child: Row(children: [
+                  Icon(
+                    p['severity'] == 'high' ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+                    color: p['severity'] == 'high' ? RC.bad : RC.caution,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${p['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text('${p['count']} review${p['count'] == 1 ? '' : 's'}',
+                          style: TextStyle(color: c.muted, fontSize: 12.5)),
+                    ]),
+                  ),
+                  Text(_pct(p['share']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded, color: c.muted, size: 20),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  static String _pct(Object? share) {
+    final x = ((share as num?) ?? 0) * 100;
+    return x > 0 && x < 1 ? '<1%' : '${x.round()}%';
+  }
+}
+
 class _PhotoMeter extends StatelessWidget {
   final Map<String, dynamic> nas;
   const _PhotoMeter({required this.nas});
@@ -356,17 +416,30 @@ class _PhotoMeter extends StatelessWidget {
 
 class _Aspects extends StatelessWidget {
   final Map<String, dynamic> aspects;
-  const _Aspects({required this.aspects});
+  final List<Map> details;
+  final String category;
+  const _Aspects({required this.aspects, this.details = const [], this.category = ''});
+
+  /// Broad topics that the product-type details don't already cover.
+  static const _alwaysBroad = {'value', 'delivery', 'authenticity', 'durability'};
+
   @override
   Widget build(BuildContext context) {
     final c = RC.of(context);
-    final rows = aspects.entries
+    bool enough(Map a) => ((a['positive'] as int? ?? 0) + (a['negative'] as int? ?? 0)) >= 3;
+    final broad = aspects.entries
         .map((e) => MapEntry(e.key, (e.value as Map).cast<String, dynamic>()))
-        .where((e) => ((e.value['positive'] as int? ?? 0) + (e.value['negative'] as int? ?? 0)) >= 3)
+        .where((e) => enough(e.value) && (details.isEmpty || _alwaysBroad.contains(e.key)))
         .toList()
       ..sort((a, b) => (b.value['mentions'] as int).compareTo(a.value['mentions'] as int));
+    final rows = [
+      for (final d in details.where(enough)) MapEntry('${d['key']}', d.cast<String, dynamic>()),
+      ...broad,
+    ];
     return _CardBox(
-      title: 'What buyers say',
+      title: details.isNotEmpty && category.isNotEmpty && category != 'Product'
+          ? 'What buyers say · $category'
+          : 'What buyers say',
       subtitle: rows.isEmpty ? 'Not enough detail in the reviews to break this down.' : 'Tap a row to read real reviews',
       child: Column(children: [
         for (final e in rows)
@@ -394,7 +467,9 @@ class _AspectRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pos = a['positive'] as int? ?? 0, neg = a['negative'] as int? ?? 0;
-    final share = pos + neg == 0 ? 0.0 : pos / (pos + neg);
+    // positive_share is balanced to the shop's real star split (critical
+    // reviews were read on purpose), so prefer it over the raw counts.
+    final share = (a['positive_share'] as num?)?.toDouble() ?? (pos + neg == 0 ? 0.0 : pos / (pos + neg));
     final c = RC.of(context);
     return Semantics(
       button: true,
@@ -409,7 +484,9 @@ class _AspectRow extends StatelessWidget {
         const SizedBox(height: 6),
         FillBar(value: share, color: c.accent),
         const SizedBox(height: 3),
-        Text('$pos happy · $neg unhappy', style: TextStyle(color: muted, fontSize: 12.5)),
+        // The % is balanced to the shop's star split, so show how many
+        // reviews talk about it rather than raw happy/unhappy counts.
+        Text('${pos + neg} review${pos + neg == 1 ? '' : 's'} mention this', style: TextStyle(color: muted, fontSize: 12.5)),
       ]),
     );
   }
@@ -664,7 +741,10 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = RC.of(context);
     final notes = (((result['stats'] as Map?)?['notes']) as List? ?? const []).cast<String>();
+    final sampling = (result['sampling'] as Map?)?['text'] as String?;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (sampling != null)
+        Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Note: $sampling.', style: TextStyle(color: c.muted))),
       for (final n in notes.toSet())
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Note: $n', style: TextStyle(color: c.muted))),
       const SizedBox(height: 6),

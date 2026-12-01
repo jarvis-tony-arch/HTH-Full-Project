@@ -1,6 +1,5 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+import 'package:flutter/services.dart';
 import '../../design/tokens.dart';
 import 'rtheme.dart';
 import 'analyse_screen.dart';
@@ -8,8 +7,14 @@ import 'analyse_screen.dart';
 /// App-wide navigator, so a share can open the analyser from anywhere.
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
-/// Listens for "Share → HTH" from other apps (cold start and while running)
-/// and opens the analyser with the shared text.
+/// Android hands "Share -> HTH" links over on this channel (see
+/// ShareActivity.kt / MainActivity.kt). The phone keeps the latest link
+/// until the app takes it, so a share is never lost while HTH starts up.
+const _shareChannel = MethodChannel('hth/share');
+
+/// Listens for "Share -> HTH" from other apps (cold start, while running,
+/// and after Android shut HTH down in the background) and opens the
+/// analyser with the shared text.
 class ShareListener extends StatefulWidget {
   final Widget child;
   const ShareListener({super.key, required this.child});
@@ -17,50 +22,39 @@ class ShareListener extends StatefulWidget {
   State<ShareListener> createState() => _ShareListenerState();
 }
 
-class _ShareListenerState extends State<ShareListener> {
-  StreamSubscription<List<SharedMediaFile>>? _sub;
-
-  /// A cold-start share is held here until Home is on screen, so the splash
-  /// screen's pushReplacement doesn't wipe the analyser.
+class _ShareListenerState extends State<ShareListener> with WidgetsBindingObserver {
+  /// A share that arrives before Home is on screen waits here.
   static String? pending;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _shareChannel.setMethodCallHandler((call) async {
+      if (call.method == 'shared') await _take();
+    });
+    _take();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Belt and braces: check for a waiting link whenever HTH comes back.
+    if (state == AppLifecycleState.resumed) _take();
+  }
+
+  Future<void> _take() async {
     try {
-      _sub = ReceiveSharingIntent.instance.getMediaStream().listen(_onShared, onError: (_) {});
-      ReceiveSharingIntent.instance.getInitialMedia().then((files) {
-        final text = _textOf(files);
-        ReceiveSharingIntent.instance.reset();
-        // The shared link can arrive after Home is already built (Home now
-        // builds under the splash), so open it here; openAnalyser holds it
-        // until Home is ready if it's too early.
-        if (text != null) openAnalyser(text);
-      }).catchError((_) {});
+      final text = await _shareChannel.invokeMethod<String>('take');
+      if (text != null && text.trim().isNotEmpty) openAnalyser(text);
     } catch (_) {
       // Not available (tests, desktop): sharing simply doesn't work there.
     }
   }
 
-  String? _textOf(List<SharedMediaFile> files) {
-    for (final f in files) {
-      if ((f.type == SharedMediaType.text || f.type == SharedMediaType.url) && f.path.trim().isNotEmpty) {
-        return f.path;
-      }
-    }
-    return null;
-  }
-
-  void _onShared(List<SharedMediaFile> files) {
-    final text = _textOf(files);
-    if (text == null) return;
-    ReceiveSharingIntent.instance.reset();
-    openAnalyser(text);
-  }
-
   @override
   void dispose() {
-    _sub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _shareChannel.setMethodCallHandler(null);
     super.dispose();
   }
 

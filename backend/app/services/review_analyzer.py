@@ -150,6 +150,9 @@ def clean_reviews(sources: list[dict], collected_at: str | None = None) -> tuple
                 "verified": r.get("verified"),
                 "variant": r.get("variant") or "",
                 "helpful": int(r.get("helpful") or 0),
+                # "critical" = read from the shop's 1-3 star list on purpose.
+                "sample": r.get("sample") or "",
+                "w": 1.0,
                 "words": len(re.findall(r"\w+", full)),
                 "compound": _vader.polarity_scores(en)["compound"],
             }
@@ -219,6 +222,7 @@ def aspect_sentiment(reviews: list[dict]) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for key, spec in ASPECTS.items():
         pos = neg = 0
+        wpos = wneg = 0.0  # star-balanced (see review_insights.star_weights)
         quotes = {"positive": [], "negative": []}
         mentioned = 0
         for r in reviews:
@@ -229,9 +233,11 @@ def aspect_sentiment(reviews: list[dict]) -> dict[str, dict]:
             score = sum(_sentence_polarity(s, r["rating"]) for s in hit_sents)
             if score > 0:
                 pos += 1
+                wpos += r.get("w", 1.0)
                 bucket = "positive"
             elif score < 0:
                 neg += 1
+                wneg += r.get("w", 1.0)
                 bucket = "negative"
             else:
                 continue
@@ -248,7 +254,7 @@ def aspect_sentiment(reviews: list[dict]) -> dict[str, dict]:
             "mentions": mentioned,
             "positive": pos,
             "negative": neg,
-            "positive_share": round(pos / rated, 3) if rated else None,
+            "positive_share": round(wpos / (wpos + wneg), 3) if rated and wpos + wneg else None,
             "quotes": quotes,
         }
     return out
@@ -306,9 +312,10 @@ def not_as_shown(reviews: list[dict]) -> dict:
     for t, rs in sorted(by_type.items(), key=lambda kv: -len(kv[1])):
         ex = sorted(rs, key=lambda r: (-r["helpful"], r["rating"]))[:3]
         types.append({"type": t, "label": NAS_LABELS[t], "count": len(rs),
-                      "share": round(len(rs) / n, 3) if n else 0,
+                      "share": round(sum(r.get("w", 1.0) for r in rs) / sum(x.get("w", 1.0) for x in reviews), 3) if n else 0,
                       "examples": [{"text": _quote(r["text"]), "rating": r["rating"], "platform": r["platform"]} for r in ex]})
-    share = round(len(flagged) / n, 3) if n else 0
+    tot = sum(r.get("w", 1.0) for r in reviews)
+    share = round(sum(reviews[i].get("w", 1.0) for i in flagged) / tot, 3) if tot else 0
     level = "high" if share >= 0.15 else "some" if share >= 0.06 else "low"
     return {"share": share, "count": len(flagged), "level": level, "types": types}
 
@@ -424,6 +431,8 @@ def trust_signals(reviews: list[dict]) -> dict:
 # ─── 5. Trend ─────────────────────────────────────────────────────────
 def trend(reviews: list[dict], collected_on: str) -> dict:
     today = date.fromisoformat(collected_on)
+    # Critical reviews were picked for their stars, not their dates.
+    reviews = [r for r in reviews if r.get("sample") != "critical"]
     cutoff = today - timedelta(days=RECENT_DAYS)
     recent = [r for r in reviews if r["date"] and r["date"] >= cutoff]
     older = [r for r in reviews if r["date"] and r["date"] < cutoff]
@@ -470,7 +479,7 @@ def cross_platform(reviews: list[dict], sources: list[dict], listings: list[dict
         shops.append({
             "platform": p, "label": PLATFORM_LABELS.get(p, p), "url": s.get("url") or meta.get("url"),
             "listing_rating": meta.get("rating"), "rating_count": meta.get("rating_count"),
-            "sample_rating": _avg(r["rating"] for r in rs), "reviews_read": len(rs),
+            "sample_rating": _avg(r["rating"] for r in rs if r.get("sample") != "critical"), "reviews_read": len(rs),
             "price": meta.get("price"), "not_as_shown_share": nas_by_platform.get(p), "confirmed": True,
             "source": "reviews",
         })
@@ -547,8 +556,10 @@ def _independent(opinions: dict | None, reviews: list[dict]) -> dict:
     pos = sum(c >= 0.05 for c in pol)
     neg = sum(c <= -0.05 for c in pol)
     ind_share = pos / (pos + neg) if pos + neg else None
-    shop_pol = [r["compound"] for r in reviews]
-    sp, sn = sum(c >= 0.05 for c in shop_pol), sum(c <= -0.05 for c in shop_pol)
+    # Star-balanced, so reading extra critical reviews doesn't make the
+    # shop look more negative than it is.
+    sp = sum(r.get("w", 1.0) for r in reviews if r["compound"] >= 0.05)
+    sn = sum(r.get("w", 1.0) for r in reviews if r["compound"] <= -0.05)
     shop_share = sp / (sp + sn) if sp + sn else None
     disagree = None
     if ind_share is not None and shop_share is not None and abs(ind_share - shop_share) >= 0.25:
@@ -640,7 +651,10 @@ def confidence(n: int, n_sources: int, trust: dict, aspects: dict, ratings: list
 def star_basis(reviews: list[dict], sources: list[dict]) -> dict:
     """Stars to judge by. The shop's own overall rating + histogram cover far
     more buyers than the recent reviews we read, so blend them in."""
-    ratings = [r["rating"] for r in reviews if r["rating"]]
+    # Only the shop's normal order counts here: critical reviews were read
+    # for their complaints and would pull the average down unfairly.
+    normal = [r for r in reviews if r.get("sample") != "critical"] or reviews
+    ratings = [r["rating"] for r in normal if r["rating"]]
     sample_avg = sum(ratings) / len(ratings) if ratings else None
     sample_low = sum(1 for x in ratings if x <= 2) / len(ratings) if ratings else None
     total_count, w_rating, w_low, w_low_n = 0, 0.0, 0.0, 0
@@ -658,12 +672,12 @@ def star_basis(reviews: list[dict], sources: list[dict]) -> dict:
     listing_low = w_low / w_low_n if w_low_n else None
     avg = (0.5 * listing_avg + 0.5 * sample_avg) if listing_avg and sample_avg else listing_avg or sample_avg
     low = (0.5 * listing_low + 0.5 * sample_low) if listing_low is not None and sample_low is not None else         listing_low if listing_low is not None else sample_low
-    return {"avg": avg, "low_share": low, "sample_avg": sample_avg, "listing_avg": listing_avg,
+    return {"avg": avg, "low_share": low, "sample_avg": sample_avg, "sample_n": len(ratings), "listing_avg": listing_avg,
             "listing_count": total_count, "listing_low": listing_low}
 
 
 def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: dict, xp: dict, conf: dict,
-            stars: dict | None = None) -> dict:
+            stars: dict | None = None, probs: list[dict] | None = None) -> dict:
     n = len(reviews)
     if conf["level"] == "none":
         return {"label": "Not enough reviews", "color": "grey", "score": None,
@@ -674,7 +688,7 @@ def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: di
     reasons = []
     if stars["listing_avg"]:
         reasons.append(f"Rated {stars['listing_avg']:.1f}★ by {stars['listing_count']:,} buyers; "
-                       f"{stars['sample_avg']:.1f}★ in the {n} recent reviews we read")
+                       f"{stars['sample_avg']:.1f}★ in the {stars.get('sample_n', n)} recent reviews we read")
     else:
         reasons.append(f"Average {avg:.1f}★ across {n} reviews read")
     if low_share >= 0.15:
@@ -698,6 +712,21 @@ def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: di
     for a in sorted(strong, key=lambda a: -a["mentions"])[:2]:
         reasons.append(f"Buyers like the {a['label'].lower()} ({round(a['positive_share'] * 100)}% positive)")
 
+    # Specific faults (from review_insights.problems): a product that stops
+    # working for 1 in 12 buyers is not a "Good buy", whatever the stars say.
+    serious = 0.0
+    for p in (probs or [])[:4]:
+        pct = round(p["share"] * 100)
+        if p["count"] < 3:
+            continue
+        if p["severity"] == "high" and p["share"] >= 0.04:
+            score -= min(15, p["share"] * 120)
+            serious = max(serious, p["share"])
+            reasons.append(f"{pct}% of buyers report: {p['label'].lower()}")
+        elif p["severity"] == "medium" and p["share"] >= 0.08:
+            score -= min(8, p["share"] * 50)
+            reasons.append(f"{pct}% of buyers report: {p['label'].lower()}")
+
     if trnd.get("status") == "worse":
         score -= 8
         reasons.append(trnd["aspects"][0]["text"] if trnd.get("aspects") else "Recent reviews are worse than older ones")
@@ -711,7 +740,7 @@ def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: di
         reasons.append(f["text"])
 
     score = max(0, min(100, round(score)))
-    if score >= 68 and nas["share"] < 0.15 and trust.get("level") != "low":
+    if score >= 68 and nas["share"] < 0.15 and trust.get("level") != "low" and serious < 0.08:
         label, color = "Good buy", "green"
         sentence = ("Most buyers are happy and the reviews look genuine." if not trust.get("flags")
                     else "Most buyers are happy, though some reviews carry little detail.")
@@ -729,6 +758,11 @@ def analyze_reviews(payload: dict) -> dict:
     product = payload.get("product") or {}
     sources = payload.get("sources") or []
     reviews, stats = clean_reviews(sources, payload.get("collected_at"))
+    from app.services import review_insights as ins  # imports helpers from this module
+    sampling = ins.star_weights(reviews, sources)
+    category = ins.detect_category(product, reviews)
+    details = ins.fine_aspects(reviews, category)
+    probs = ins.problems(reviews, category)
     aspects = aspect_sentiment(reviews)
     nas = not_as_shown(reviews)
     nas_by_platform = {}
@@ -741,7 +775,7 @@ def analyze_reviews(payload: dict) -> dict:
     n_sources = len({r["platform"] for r in reviews})
     conf = confidence(len(reviews), n_sources, trust, aspects, [r["rating"] for r in reviews if r["rating"]])
     stars = star_basis(reviews, sources)
-    v = verdict(reviews, aspects, nas, trust, trnd, xp, conf, stars)
+    v = verdict(reviews, aspects, nas, trust, trnd, xp, conf, stars, probs)
     notes = [s.get("note") for s in sources if s.get("note")]
     return {
         "product": {"title": product.get("title", ""), "brand": product.get("brand", ""),
@@ -759,4 +793,8 @@ def analyze_reviews(payload: dict) -> dict:
         "cross_platform": xp,
         "size_advice": size_advice(reviews, product),
         "quotes": pick_quotes(reviews) if conf["level"] != "none" else [],
+        "category": {"key": category, "label": ins.CATEGORY_LABELS[category]},
+        "details": details if conf["level"] != "none" else [],
+        "problems": probs if conf["level"] != "none" else [],
+        "sampling": sampling,
     }

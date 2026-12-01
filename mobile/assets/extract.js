@@ -228,7 +228,9 @@
     anchors.forEach(function (a) {
       var card = a;
       while (card.parentElement && count(card.parentElement) === 1) card = card.parentElement;
-      var parts = Array.prototype.map.call(card.querySelectorAll(r.leaf), function (e) { return clean(e.innerText); });
+      // Empty leaves (spacers, icons) are skipped so "4.0" is followed by "•".
+      var parts = Array.prototype.map.call(card.querySelectorAll(r.leaf), function (e) { return clean(e.innerText); })
+        .filter(function (x) { return x; });
       var ratingRe = new RegExp(r.rating), stop = new RegExp(r.stop), author = new RegExp(r.author_suffix), ver = new RegExp(r.verified);
       var start = -1;
       for (var i = parts.length - 2; i >= 0; i--) if (ratingRe.test(parts[i]) && parts[i + 1] === '•') { start = i; break; }

@@ -75,6 +75,10 @@ class SourceCollector {
   void stop() => _stopped = true;
 
   bool get _outOfTime => _clock.elapsed > budget;
+
+  /// Pages mode decides this itself: time spent on the extra critical pass
+  /// doesn't mean the normal reviews were cut short.
+  bool? _cutShort;
   bool get _enough => source.reviews.length >= target;
 
   Future<void> run() async {
@@ -92,7 +96,7 @@ class SourceCollector {
       if (source.state != SourceState.skipped) {
         source.state = source.reviews.isEmpty && source.meta == null ? SourceState.failed : SourceState.done;
       }
-      if (_outOfTime && source.note.isEmpty) source.note = 'Stopped early to keep things quick';
+      if ((_cutShort ?? _outOfTime) && source.note.isEmpty) source.note = 'Stopped early to keep things quick';
     } catch (_) {
       source.state = source.reviews.isEmpty ? SourceState.failed : SourceState.done;
     } finally {
@@ -103,16 +107,20 @@ class SourceCollector {
 
   /// Returns null when the user chose to skip.
   Future<Map<String, dynamic>?> _extract({bool meta = false, bool scroll = false}) async {
-    var r = await reader.call('extract', cfg, opts: {'meta': meta, 'scroll': scroll});
+    // A normal read answers in 1-3s. One that hasn't answered in 8s
+    // usually never will (the script ran while the page was being
+    // replaced), so retry instead of waiting out a long timeout.
+    const quick = Duration(seconds: 8);
+    var r = await reader.call('extract', cfg, opts: {'meta': meta, 'scroll': scroll}, timeout: quick);
     if (r == null && !_stopped) {
       // Slow page (busy main thread): give it a moment and try once more.
       await Future<void>.delayed(const Duration(seconds: 2));
-      r = await reader.call('extract', cfg, opts: {'meta': meta});
+      r = await reader.call('extract', cfg, opts: {'meta': meta}, timeout: quick);
     }
     if (r != null && r['blocked'] != null) {
       final ok = await _askUser('${r['blocked']}');
       if (!ok) return null;
-      r = await reader.call('extract', cfg, opts: {'meta': meta});
+      r = await reader.call('extract', cfg, opts: {'meta': meta}, timeout: quick);
     }
     return r;
   }
@@ -163,11 +171,10 @@ class SourceCollector {
     return ok;
   }
 
-  int _take(Map<String, dynamic>? r) {
+  int _take(Map<String, dynamic>? r, {String sample = ''}) {
     if (r == null) return 0;
-    final list = (r['reviews'] as List? ?? const [])
-        .whereType<Map>()
-        .map((e) => Review.fromPage(source.platform, e.cast<String, dynamic>()));
+    final list = (r['reviews'] as List? ?? const []).whereType<Map>().map((e) => Review.fromPage(
+        source.platform, {...e.cast<String, dynamic>(), if (sample.isNotEmpty) 'sample': sample}));
     final n = source.addAll(list);
     final m = r['meta'];
     if (m is Map) {
@@ -223,32 +230,68 @@ class SourceCollector {
     _take(first);
     if (_missingPage) return; // an error page, not a product: don't open review pages
 
+    // The product page can be slow (heavy shop pages); the time budget is
+    // for reading reviews, so it starts now.
+    _clock
+      ..reset()
+      ..start();
+
     // 2. "Most recent" review pages, until we have enough or run out.
     final maxPages = (cfg['max_pages'] as num?)?.toInt() ?? 8;
+    if (!await _readPages(cfg['reviews_url'] as String, maxPages, until: () => _enough || _outOfTime)) return;
+    _cutShort = _outOfTime && !_enough;
+
+    // 3. Critical (1-3 star) reviews on purpose. Recent pages are mostly
+    // happy buyers; complaints are where the real problems are described.
+    // These are tagged so the server can correct for reading extra low
+    // ratings (the star average comes from the recent pages only).
+    final crit = cfg['critical'];
+    if (crit is Map && !_stopped) {
+      final cap = Duration(seconds: (crit['seconds'] as num?)?.toInt() ?? 20);
+      final until = _clock.elapsed + cap;
+      await _readPages(crit['reviews_url'] as String, (crit['max_pages'] as num?)?.toInt() ?? 3,
+          sample: 'critical', until: () => _clock.elapsed > until);
+    }
+  }
+
+  /// Reads review pages 1..maxPages of [template]. Returns false if the
+  /// user skipped a check page (stop reading this shop).
+  Future<bool> _readPages(String template, int maxPages, {String sample = '', required bool Function() until}) async {
     var emptyInARow = 0;
-    for (var page = 1; page <= maxPages && !_stopped && !_enough && !_outOfTime; page++) {
-      final loaded = await reader.load(Uri.parse(fillUrl(cfg['reviews_url'] as String, source.link, page: page)));
-      var r = await _extract(meta: page == 1, scroll: cfg['scroll_before_extract'] == true);
+    for (var page = 1; page <= maxPages && !_stopped && !until(); page++) {
+      final t0 = _clock.elapsed.inMilliseconds;
+      final loaded = await reader.load(Uri.parse(fillUrl(template, source.link, page: page)));
+      final t1 = _clock.elapsed.inMilliseconds;
+      final withMeta = page == 1 && sample.isEmpty;
+      var r = await _extract(meta: withMeta, scroll: cfg['scroll_before_extract'] == true);
+      debugPrint('HTH timing p$page load=${t1 - t0}ms extract=${_clock.elapsed.inMilliseconds - t1}ms n=${(r?['reviews'] as List?)?.length}');
       // Single-page apps keep rendering reviews after "page finished".
       // Re-read until the count stops growing, so a half-drawn page
       // (2 of 10 reviews) isn't taken as the whole page.
       for (var tries = 0; tries < 4 && r != null && r['blocked'] == null; tries++) {
         final before = (r['reviews'] as List?)?.length ?? 0;
         await Future<void>.delayed(Duration(milliseconds: before == 0 ? 1800 : 1200));
-        final again = await _extract(meta: page == 1);
+        final again = await _extract(meta: withMeta);
         if (again == null) break;
         final after = (again['reviews'] as List?)?.length ?? 0;
         if (after >= before) r = again;
         if (after == before && before > 0) break; // stable
       }
-      debugPrint('HTH page ${source.platform} p$page loaded=$loaded t=${_clock.elapsed.inSeconds}s blocked=${r?['blocked']} n=${(r?['reviews'] as List?)?.length} url=${reader.currentUrl}');
-      if (r == null) return;
-      if (_take(r) == 0) {
+      debugPrint('HTH page ${source.platform}${sample.isEmpty ? '' : ' $sample'} p$page loaded=$loaded t=${_clock.elapsed.inSeconds}s blocked=${r?['blocked']} n=${(r?['reviews'] as List?)?.length} url=${reader.currentUrl}');
+      if (r == null) {
+        // Skipped check/sign-in page: stop this shop. A page that simply
+        // didn't answer counts as an empty page.
+        if (_stopped || source.state == SourceState.skipped) return false;
+        if (++emptyInARow >= 2) break;
+        continue;
+      }
+      if (_take(r, sample: sample) == 0) {
         if (++emptyInARow >= 2) break;
       } else {
         emptyInARow = 0;
       }
     }
+    return true;
   }
 
   /// Reviews page for identity + first reviews, then the store's own

@@ -24,14 +24,23 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share -> HTH: product links shared from Amazon / Flipkart / Myntra -->
+        </activity>
+        <!-- Share -> HTH: product links shared from Amazon / Flipkart / Myntra / AJIO.
+             ShareActivity passes the link to MainActivity and closes. -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="com.hth.hth_support.share"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
             <!-- Some shops (e.g. AJIO) share the product photo with the link;
-                 MainActivity keeps only the link text. -->
+                 only the link text is used. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
