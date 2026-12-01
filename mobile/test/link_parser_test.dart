@@ -76,4 +76,39 @@ void main() {
       expect(r.problem, unsupportedMessage);
     });
   });
+
+  group('missing product pages', () {
+    test('shop error pages are recognised', () {
+      for (final t in [
+        'Page Not Found',
+        'Amazon.in: Page Not Found',
+        '404 - Page not found',
+        'Not Found',
+        'Sorry! We could not find the page you were looking for',
+        "Oops! We couldn't find that page",
+        'This page could not be found',
+        'The product does not exist',
+        'Something went wrong',
+      ]) {
+        expect(looksLikeMissingPage(t), isTrue, reason: t);
+      }
+    });
+
+    test('real product titles are not', () {
+      for (final t in [
+        'boAt Airdopes 141 Gen 2, 4 Mics ENx Tech,48H Battery',
+        'Roadster Women Solid Relaxed Fit T-shirt',
+        'Apple iPhone 15 (128 GB) - Black',
+        'Lost and Found Graphic Print Hoodie',
+        'Samsung Galaxy S24 FE 5G (Blue, 8GB, 256GB)',
+        'Error 404 Not Found Funny Programmer T-Shirt for Men',
+      ]) {
+        expect(looksLikeMissingPage(t), isFalse, reason: t);
+      }
+    });
+
+    test('message names the shop', () {
+      expect(missingPageMessage('Amazon'), "This product page couldn't be found on Amazon");
+    });
+  });
 }

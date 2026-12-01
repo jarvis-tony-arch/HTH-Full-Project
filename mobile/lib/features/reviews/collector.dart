@@ -194,6 +194,9 @@ class SourceCollector {
     );
   }
 
+  /// The link opened a shop error page ("Page Not Found") instead of a product.
+  bool get _missingPage => source.reviews.isEmpty && looksLikeMissingPage(source.meta?.title ?? '');
+
   Future<void> _pagesMode() async {
     // 1. Product page: identity, overall rating, and the top reviews.
     await reader.load(Uri.parse(fillUrl(cfg['product_url'] as String, source.link)));
@@ -212,6 +215,7 @@ class SourceCollector {
     first = first!;
     debugPrint('HTH product page ${source.platform} url=${reader.currentUrl} title=${(first['meta'] as Map?)?['title']} reviews=${(first['reviews'] as List?)?.length}');
     _take(first);
+    if (_missingPage) return; // an error page, not a product: don't open review pages
 
     // 2. "Most recent" review pages, until we have enough or run out.
     final maxPages = (cfg['max_pages'] as num?)?.toInt() ?? 8;
@@ -250,6 +254,7 @@ class SourceCollector {
     // Product info only: the same reviews come back from the store's
     // request below, with ids, so they aren't counted twice.
     _take({'meta': first['meta']});
+    if (_missingPage) return;
     final maxPages = (cfg['max_pages'] as num?)?.toInt() ?? 10;
     var empty = 0;
     for (var page = 1; page <= maxPages && !_stopped && !_enough && !_outOfTime; page++) {
@@ -271,6 +276,7 @@ class SourceCollector {
     final first = await _extract(meta: true);
     if (first == null) return;
     _take(first);
+    if (_missingPage) return;
     final sortText = cfg['sort_click_text'] as String?;
     if (sortText != null) {
       final s = await reader.call('sort', cfg);
