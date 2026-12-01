@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:provider/provider.dart';
+import '../../design/background.dart';
+import '../../design/glass.dart';
+import '../../design/tokens.dart';
 import 'history_store.dart';
 import 'rtheme.dart';
 import 'analysis_job.dart';
@@ -69,6 +72,9 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
         if (!didPop) handoff?.skip();
       },
       child: Scaffold(
+        // The body runs behind the app bar so the cover's background lines up
+        // with the shared one exactly.
+        extendBodyBehindAppBar: true,
         appBar: AppBar(title: Text(handoff == null ? 'Checking reviews' : handoff.source.link.platform.label)),
         body: SafeArea(
           top: false,
@@ -79,7 +85,7 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
               if (r != handoff?.reader) Positioned.fill(child: _webView(r)),
             Positioned.fill(
               child: handoff == null
-                  ? ColoredBox(color: RC.of(context).bg, child: _progress(context))
+                  ? AnimatedBackground(child: _progress(context))
                   : _handoffView(context, handoff),
             ),
           ]),
@@ -92,8 +98,9 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
     final signIn = h.reason.contains('signin') || h.reason.contains('login');
     final shop = h.source.link.platform.label;
     return ColoredBox(
-      color: RC.of(context).bg,
+      color: T.navy900,
       child: Column(children: [
+        SizedBox(height: MediaQuery.paddingOf(context).top + kToolbarHeight),
         Container(
           width: double.infinity,
           color: RC.caution.withValues(alpha: 0.14),
@@ -139,94 +146,82 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
     final reading = early && (job.sources.isEmpty ||
         job.sources.any((s) => s.state == SourceState.reading || s.state == SourceState.waiting || s.state == SourceState.needsUser));
     final searching = early && !reading;
-    final steps = [
-      (_Step.reading, reading ? 'Reading reviews… ${job.total} found' : 'Read ${job.total} reviews'),
-      (_Step.shops, searching ? 'Looking for it on other shops…' : 'Checked other shops'),
-      (_Step.buyers, 'Checking what buyers say'),
-      (_Step.genuine, 'Checking if reviews are genuine'),
-    ];
-    final current = reading ? 0 : searching ? 1 : job.stage == JobStage.analysing ? 2 : 4;
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-      if (meta != null && meta.title.isNotEmpty)
-        _ProductHeader(meta: meta)
-      else if (job.link != null)
-        Text('${job.link!.platform.label} product', style: t.titleMedium)
-      else
-        Text('Opening the product link…', style: t.titleMedium),
-      const SizedBox(height: 20),
-      for (var i = 0; i < steps.length; i++)
-        _StepRow(
-          label: steps[i].$2,
-          state: i < current ? _StepState.done : i == current ? _StepState.active : _StepState.waiting,
+    final current = reading ? 0 : searching ? 1 : job.stage == JobStage.analysing ? 2 : 3;
+    final now = reading
+        ? 'Reading reviews…\n${job.total} found so far'
+        : searching
+            ? 'Looking for it on\nother shops…'
+            : "Checking what buyers\nsay and if it's genuine…";
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    var i = 0;
+    return ListView(padding: EdgeInsets.fromLTRB(T.gutter, top + T.s1, T.gutter, T.s4), children: [
+      Reveal(
+        index: i++,
+        child: meta != null && meta.title.isNotEmpty
+            ? GlassCard(padding: const EdgeInsets.all(14), child: _ProductHeader(meta: meta))
+            : Text(job.link != null ? '${job.link!.platform.label} product' : 'Opening the product link…', style: t.titleMedium),
+      ),
+      const SizedBox(height: T.s4),
+      Reveal(
+        index: i++,
+        child: AnimatedSwitcher(
+          duration: reduceMotion(context) ? Duration.zero : T.transition,
+          switchInCurve: T.enter,
+          transitionBuilder: (c, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(a), child: c),
+          ),
+          layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, if (cur != null) cur]),
+          child: Text(now, key: ValueKey(current), style: t.headlineLarge),
         ),
+      ),
+      const SizedBox(height: T.s3),
+      Reveal(
+        index: i++,
+        child: FeatureStrip(
+          active: current,
+          progress: ((current + 0.5) / 4).clamp(0.0, 1.0),
+          items: const [
+            StripItem(Icons.menu_book_rounded, 'Read', 'reviews'),
+            StripItem(Icons.storefront_rounded, 'Other', 'shops'),
+            StripItem(Icons.forum_rounded, 'What buyers', 'say'),
+            StripItem(Icons.verified_rounded, 'Genuine', 'check'),
+          ],
+        ),
+      ),
       if (job.questions.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        for (final q in job.questions) _SameProductCard(m: q, onAnswer: (v) => job.answer(q, v)),
+        const SizedBox(height: T.s3),
+        for (final q in job.questions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Reveal.fromRight(child: _SameProductCard(m: q, onAnswer: (v) => job.answer(q, v))),
+          ),
       ],
-      const SizedBox(height: 20),
-      if (job.sources.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('SHOPS', style: TextStyle(fontSize: 13, letterSpacing: 0.8, fontWeight: FontWeight.w800, color: RC.of(context).muted)),
+      if (job.sources.isNotEmpty || job.shopSearch.isNotEmpty) ...[
+        const SizedBox(height: T.s3),
+        const SectionTitle('Shops'),
+        Reveal.fromRight(
+          index: i++,
+          child: GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Column(children: [
+              for (final s in job.sources) _SourceRow(s),
+              for (final e in job.shopSearch.entries)
+                if (!job.sources.any((s) => s.platform == e.key))
+                  _SearchRow(platform: e.key, state: e.value, matched: job.matches.any((m) => m.listing.platform == e.key && m.confirmed)),
+            ]),
+          ),
         ),
-      for (final s in job.sources) _SourceRow(s),
-      for (final e in job.shopSearch.entries)
-        if (!job.sources.any((s) => s.platform == e.key))
-          _SearchRow(platform: e.key, state: e.value, matched: job.matches.any((m) => m.listing.platform == e.key && m.confirmed)),
+      ],
       if (job.total < minReviews && job.stage == JobStage.analysing)
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text('Only ${job.total} reviews so far. The result will say if that is too few to judge.',
-              style: t.bodyMedium?.copyWith(color: RC.of(context).muted)),
+          child: Text('Only ${job.total} reviews so far. The result will say if that is too few to judge.', style: t.bodyMedium),
         ),
+      const SizedBox(height: T.s3),
+      const SectionTitle('Your verdict'),
+      const GlassSkeleton(),
     ]);
-  }
-}
-
-enum _Step { reading, shops, buyers, genuine }
-
-enum _StepState { waiting, active, done }
-
-class _StepRow extends StatelessWidget {
-  final String label;
-  final _StepState state;
-  const _StepRow({required this.label, required this.state});
-  @override
-  Widget build(BuildContext context) {
-    final reduce = reduceMotion(context);
-    final icon = switch (state) {
-      _StepState.done => const Icon(Icons.check_circle_rounded, color: RC.good, key: ValueKey('d')),
-      _StepState.active => SizedBox(
-          key: const ValueKey('a'),
-          width: 22,
-          height: 22,
-          child: reduce
-              ? Icon(Icons.more_horiz_rounded, color: RC.of(context).accent)
-              : const CircularProgressIndicator(strokeWidth: 2.5)),
-      _StepState.waiting => Icon(Icons.radio_button_unchecked_rounded, color: RC.of(context).line, key: ValueKey('w')),
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children: [
-        SizedBox(
-          width: 28,
-          child: AnimatedSwitcher(
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 250),
-            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-            child: icon,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(label,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: state == _StepState.active ? FontWeight.w800 : FontWeight.w600,
-                color: state == _StepState.waiting ? RC.of(context).muted : RC.of(context).ink,
-              )),
-        ),
-      ]),
-    );
   }
 }
 

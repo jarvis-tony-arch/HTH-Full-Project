@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'analysis_job.dart';
 import 'link_parser.dart';
 import 'rtheme.dart';
+import '../../design/glass.dart';
+import '../../design/tokens.dart';
 
 /// Share → one result screen, top to bottom, in plain words.
 class ResultScreen extends StatelessWidget {
@@ -20,7 +22,10 @@ class ResultScreen extends StatelessWidget {
     final verdict = _m('verdict');
     final noVerdict = verdict['score'] == null;
     var i = 0;
-    Widget a(Widget w) => Appear(index: i++, child: Padding(padding: const EdgeInsets.only(bottom: 14), child: w));
+    Widget a(Widget w) {
+      final k = i++;
+      return Appear(index: k, fromRight: k > 0, child: Padding(padding: const EdgeInsets.only(bottom: T.s2), child: w));
+    }
     final cards = <Widget>[
       a(_Header(result: result, demo: demo)),
       if (!noVerdict) ...[
@@ -49,7 +54,7 @@ class ResultScreen extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: cards),
+        child: ListView(padding: const EdgeInsets.fromLTRB(T.gutter, T.s1, T.gutter, T.s4), children: cards),
       ),
     );
   }
@@ -109,23 +114,6 @@ class _CardBox extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  final String text;
-  final Color color;
-  final bool solid;
-  const _Pill(this.text, {required this.color, this.solid = false});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: solid ? color : color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(text,
-            style: TextStyle(color: solid ? Colors.white : color, fontWeight: FontWeight.w800, fontSize: 13.5)),
-      );
-}
-
 class _QuoteTile extends StatelessWidget {
   final Map q;
   const _QuoteTile(this.q);
@@ -136,7 +124,7 @@ class _QuoteTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: const Color(0x0FFFFFFF), borderRadius: BorderRadius.circular(T.rSmall), border: Border.all(color: T.glassBorder)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('“${q['text']}”', style: TextStyle(color: c.ink, height: 1.4)),
         const SizedBox(height: 4),
@@ -198,48 +186,60 @@ class _Header extends StatelessWidget {
     final img = (p['image'] ?? '') as String;
     final n = result['reviews_analysed'] ?? 0;
     final per = ((result['stats'] as Map?)?['per_platform'] as Map?) ?? const {};
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (img.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.network(img, width: 72, height: 72, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(width: 72, height: 72, color: c.line)),
-              ),
-            if (img.isNotEmpty) const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${p['title'] ?? 'Product'}', maxLines: 3, overflow: TextOverflow.ellipsis, style: t.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    _platform(p['platform'] as String?),
-                    if (p['price'] != null) '₹${(p['price'] as num).round()}',
-                    if (demo) 'Demo',
-                  ].join(' · '),
-                  style: TextStyle(color: c.muted, fontWeight: FontWeight.w600),
-                ),
-              ]),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: T.s1),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        Semantics(
+          label: 'Verdict: ${v['label']}',
+          excludeSemantics: true,
+          child: GlassBadge('Verdict', color: color, icon: Icons.circle),
+        ),
+        if (demo) const GlassBadge('Demo'),
+      ]),
+      const SizedBox(height: 14),
+      Text('${v['label'] ?? ''}', style: t.displaySmall?.copyWith(fontSize: T.heroSize(context) * 0.92)),
+      const SizedBox(height: 12),
+      Text('${v['sentence'] ?? ''}',
+          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.4, color: T.cream50)),
+      const SizedBox(height: 10),
+      Text(
+        'Based on $n reviews from ${per.keys.map((k) => _platform(k as String)).join(', ')}. ${conf['text'] ?? ''}',
+        style: t.bodyMedium,
+      ),
+      const SizedBox(height: T.s3),
+      GlassCard(
+        blur: true,
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(T.rSmall),
+            child: Container(
+              width: 64,
+              height: 64,
+              color: c.card,
+              child: img.isEmpty
+                  ? const Icon(Icons.shopping_bag_outlined, color: T.cream200)
+                  : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
             ),
-          ]),
-          const SizedBox(height: 18),
-          Semantics(
-            label: 'Verdict: ${v['label']}',
-            child: _Pill('${v['label'] ?? ''}', color: color, solid: true),
           ),
-          const SizedBox(height: 10),
-          Text('${v['sentence'] ?? ''}', style: t.titleLarge?.copyWith(height: 1.3)),
-          const SizedBox(height: 10),
-          Text(
-            'Based on $n reviews from ${per.keys.map((k) => _platform(k as String)).join(', ')}. ${conf['text'] ?? ''}',
-            style: TextStyle(color: c.muted),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p['title'] ?? 'Product'}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  _platform(p['platform'] as String?),
+                  if (p['price'] != null) '₹${(p['price'] as num).round()}',
+                ].join(' · '),
+                style: const TextStyle(color: T.label, fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+            ]),
           ),
         ]),
       ),
-    );
+    ]);
   }
 }
 
@@ -348,7 +348,7 @@ class _AspectRow extends StatelessWidget {
           Icon(Icons.chevron_right_rounded, color: muted, size: 20),
         ]),
         const SizedBox(height: 6),
-        FillBar(value: share, color: c.accent, back: c.dark ? const Color(0xFF3A2430) : const Color(0xFFF1D9D9)),
+        FillBar(value: share, color: c.accent),
         const SizedBox(height: 3),
         Text('$pos happy · $neg unhappy', style: TextStyle(color: muted, fontSize: 12.5)),
       ]),

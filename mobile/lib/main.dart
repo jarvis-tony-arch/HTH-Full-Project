@@ -12,6 +12,7 @@ import 'features/reviews/share_listener.dart';
 import 'features/reviews/history_store.dart';
 import 'features/reviews/settings_sheet.dart';
 import 'features/reviews/rtheme.dart';
+import 'design/background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,16 +46,10 @@ class HTHApp extends StatelessWidget {
         title: 'HTH',
         debugShowCheckedModeBanner: false,
         scrollBehavior: const SmoothScroll(),
-        theme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: Pal.bg,
-          colorScheme: const ColorScheme.dark(
-            primary: Pal.blue,
-            surface: Pal.bg,
-          ),
-          pageTransitionsTheme: smoothTransitions,
-        ),
+        theme: glassTheme(),
+        // One animated fluted-glass background behind every screen; screens
+        // are transparent and fade over it.
+        builder: (context, child) => AnimatedBackground(child: child),
         home: const SplashScreen(),
       )),
     );

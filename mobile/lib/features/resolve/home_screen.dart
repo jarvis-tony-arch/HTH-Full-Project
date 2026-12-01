@@ -8,10 +8,14 @@ import 'describe_screen.dart';
 import 'models.dart';
 import 'resolve_api.dart';
 import 'widgets.dart';
+import '../../design/glass.dart';
+import '../../design/tokens.dart';
 
 /// Screen 1: a friendly greeting and two big choices.
 class ResolveHomeScreen extends StatefulWidget {
-  const ResolveHomeScreen({super.key});
+  /// True when shown as the "Get help" tab inside Home (no app bar of its own).
+  final bool embedded;
+  const ResolveHomeScreen({super.key, this.embedded = false});
   @override
   State<ResolveHomeScreen> createState() => _ResolveHomeScreenState();
 }
@@ -47,7 +51,8 @@ class _ResolveHomeScreenState extends State<ResolveHomeScreen> {
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      appBar: widget.embedded ? null : AppBar(
         toolbarHeight: 64,
         actions: [
           if (store.all.isNotEmpty)
@@ -62,16 +67,25 @@ class _ResolveHomeScreenState extends State<ResolveHomeScreen> {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: EdgeInsets.fromLTRB(T.gutter, widget.embedded ? T.s3 : 0, T.gutter, widget.embedded ? T.navClearance : 24),
           children: [
             Text('$_greeting 👋', style: t.titleMedium?.copyWith(color: AppColors.muted))
                 .gentleIn(context),
             const SizedBox(height: 6),
-            Text('What do you need help with?', style: t.headlineMedium).gentleIn(context, index: 1),
+            Text('What do you need\nhelp with?', style: t.displaySmall?.copyWith(fontSize: T.heroSize(context) * 0.8)).gentleIn(context, index: 1),
             const SizedBox(height: 8),
             Text("Tell us what went wrong. We'll show you exactly what to do.",
                     style: t.bodyLarge?.copyWith(color: AppColors.muted))
                 .gentleIn(context, index: 2),
+            if (widget.embedded && store.all.isNotEmpty) ...[
+              const SizedBox(height: T.s2),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PillButton.secondary('My cases',
+                    icon: Icons.folder_open_rounded,
+                    onPressed: () => Navigator.of(context).push(AppTheme.route(const CasesScreen()))),
+              ),
+            ],
             const SizedBox(height: 24),
             _BigChoice(
               section: 'shopping',
@@ -104,8 +118,8 @@ class _ResolveHomeScreenState extends State<ResolveHomeScreen> {
                   ),
                 ),
             ],
-            const SizedBox(height: 40),
-            Center(
+            if (!widget.embedded) const SizedBox(height: 40),
+            if (!widget.embedded) Center(
               child: TextButton(
                 onPressed: () => openTriageMode(context),
                 style: TextButton.styleFrom(foregroundColor: AppColors.muted),
@@ -137,12 +151,10 @@ class _BigChoice extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(AppTheme.radius),
           border: Border.all(color: AppColors.line),
-          boxShadow: [
-            BoxShadow(color: accent.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8)),
-          ],
+          boxShadow: T.shadow,
         ),
         child: Row(children: [
           Container(
@@ -154,7 +166,7 @@ class _BigChoice extends StatelessWidget {
           const SizedBox(width: 18),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
             ]),
