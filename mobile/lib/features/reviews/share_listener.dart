@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+import '../../design/tokens.dart';
 import 'rtheme.dart';
 import 'analyse_screen.dart';
 
@@ -30,8 +31,11 @@ class _ShareListenerState extends State<ShareListener> {
       _sub = ReceiveSharingIntent.instance.getMediaStream().listen(_onShared, onError: (_) {});
       ReceiveSharingIntent.instance.getInitialMedia().then((files) {
         final text = _textOf(files);
-        if (text != null) pending = text;
         ReceiveSharingIntent.instance.reset();
+        // The shared link can arrive after Home is already built (Home now
+        // builds under the splash), so open it here; openAnalyser holds it
+        // until Home is ready if it's too early.
+        if (text != null) openAnalyser(text);
       }).catchError((_) {});
     } catch (_) {
       // Not available (tests, desktop): sharing simply doesn't work there.
@@ -80,6 +84,8 @@ void openAnalyser(String sharedText) {
     _ShareListenerState.pending = sharedText;
     return;
   }
+  // A share skips the rest of the splash: let screens reveal straight away.
+  AppIntro.ready.value = true;
   // Back from the result returns to Home, not to an older analysis.
   nav.popUntil((r) => r.isFirst);
   nav.push(reviewRoute(AnalyseScreen(sharedText: sharedText)));
