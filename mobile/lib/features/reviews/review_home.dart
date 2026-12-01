@@ -45,7 +45,7 @@ class _ReviewHomeState extends State<ReviewHome> {
   void _check() {
     final text = _link.text.trim();
     if (extractUrl(text) == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Paste a product link from Amazon, Flipkart or Myntra')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Paste a product link from Amazon, Flipkart, Myntra or AJIO')));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -70,7 +70,7 @@ class _ReviewHomeState extends State<ReviewHome> {
         const SizedBox(height: T.s2),
         Reveal(
           index: i++,
-          child: Text('Share a product from Amazon, Flipkart or Myntra. HTH reads the reviews and gives you a clear verdict.',
+          child: Text('Share a product from Amazon, Flipkart, Myntra or AJIO. HTH reads the reviews and gives you a clear verdict.',
               style: t.bodyLarge),
         ),
         const SizedBox(height: T.s4),
@@ -291,7 +291,7 @@ class _HowToState extends State<_HowTo> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SectionTitle('How it works'),
       FeatureStrip(active: _step, items: const [
-        StripItem(Icons.storefront_rounded, 'Open a product', 'in Amazon, Flipkart\nor Myntra'),
+        StripItem(Icons.storefront_rounded, 'Open a product', 'in Amazon, Flipkart,\nMyntra or AJIO'),
         StripItem(Icons.ios_share_rounded, 'Tap Share', 'on the product\npage'),
         StripItem(Icons.fact_check_rounded, 'Choose HTH', 'get a verdict\nfrom reviews'),
       ]),

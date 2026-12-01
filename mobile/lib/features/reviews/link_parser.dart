@@ -23,7 +23,7 @@ enum Platform {
   }
 }
 
-const shareablePlatforms = {Platform.amazon, Platform.flipkart, Platform.myntra};
+const shareablePlatforms = {Platform.amazon, Platform.flipkart, Platform.myntra, Platform.ajio};
 
 /// One product listing identified from a URL.
 class ProductLink {
@@ -183,7 +183,7 @@ class LinkResult {
   const LinkResult.fail(String this.problem) : link = null;
 }
 
-const unsupportedMessage = 'Share a product from Amazon, Flipkart or Myntra';
+const unsupportedMessage = 'Share a product from Amazon, Flipkart, Myntra or AJIO';
 
 /// Shop error pages ("Page Not Found", "404", "Sorry, we couldn't find…")
 /// that a link can open instead of a product. Their title must never be

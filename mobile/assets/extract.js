@@ -96,9 +96,46 @@
     t = t.split(/\s+(?:Reviews:|Price in India|- Buy|\| )/)[0];
     return clean(t.replace(/^(Buy|Review -)\s+/i, '').replace(/\s*[:|-]\s*(Amazon\.in|Flipkart\.com|Myntra)\s*$/i, ''));
   }
+  // Some stores (AJIO) put the product and its reviews in a data object on
+  // the page itself. Read it by path, e.g. "product.productDetails.name".
+  function statePath(path) {
+    var s = window[(arguments[1] || {}).global || '__PRELOADED_STATE__'];
+    if (!s || !path) return undefined;
+    return String(path).split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, s);
+  }
+  function stateMeta(cfg, out) {
+    var st = cfg.state, m = st.meta || {}, g = { global: st.global };
+    function v(k) { var x = statePath(m[k], g); return x == null ? '' : x; }
+    if (v('title')) out.title = clean(String(v('title')));
+    if (v('brand')) out.brand = clean(String(v('brand')));
+    if (v('price') !== '') out.price = num(String(v('price')));
+    if (v('image')) out.image = String(v('image'));
+    if (v('rating') !== '') out.rating = num(String(v('rating')));
+    if (v('rating_count') !== '') out.rating_count = num(String(v('rating_count')));
+    var hp = st.histogram && statePath(st.histogram.path, g);
+    if (hp) {
+      var counts = {}, tot = 0;
+      for (var s = 1; s <= 5; s++) { var c = parseInt(hp[st.histogram.count_key.replace('{n}', s)], 10) || 0; counts[s] = c; tot += c; }
+      if (tot > 0) { out.histogram = {}; for (var s2 = 1; s2 <= 5; s2++) out.histogram[s2] = Math.round(counts[s2] / tot * 1000) / 1000; }
+    }
+  }
+  function stateReviews(cfg) {
+    var st = cfg.state, f = st.reviews.fields, list = statePath(st.reviews.list, { global: st.global }) || [];
+    return list.map(function (x) {
+      var ms = parseInt(x[f.date_ms], 10);
+      return {
+        id: String(x[f.id] || ''), title: '', text: clean(String(x[f.text] || '')),
+        rating: parseFloat(x[f.rating]) || null,
+        date_raw: ms ? new Date(ms).toISOString().slice(0, 10) : '',
+        verified: f.verified ? x[f.verified] === true : null, variant: '', helpful: parseInt(x[f.helpful], 10) || 0
+      };
+    });
+  }
+
   function meta(cfg) {
     var m = cfg.meta || {}, out = {}, ld = jsonLdProduct();
-    if (ld) {
+    if (cfg.state) stateMeta(cfg, out);
+    if (ld && !out.title) {
       out.title = clean(ld.name);
       out.brand = clean(ld.brand && (ld.brand.name || ld.brand));
       var off = Array.isArray(ld.offers) ? ld.offers[0] : ld.offers;
@@ -136,7 +173,7 @@
       var fs = bodyText().match(/WHAT CUSTOMERS SAID([\s\S]{0,300}?)(View Details|Customer Photos|Customer Reviews)/);
       if (fs) out.fit_summary = clean(fs[1]);
     }
-    out.histogram = histogram(cfg);
+    if (!out.histogram) out.histogram = histogram(cfg);
     return out;
   }
   function histogram(cfg) {
@@ -221,7 +258,8 @@
     return out;
   }
   function reviews(cfg) {
-    var list = cfg.review.parser === 'leaves' ? leafReviews(cfg) : cardReviews(cfg);
+    var list = cfg.state && cfg.state.reviews ? stateReviews(cfg)
+      : cfg.review.parser === 'leaves' ? leafReviews(cfg) : cardReviews(cfg);
     return list.filter(function (x) { return (x.text || x.title) && x.rating; });
   }
 

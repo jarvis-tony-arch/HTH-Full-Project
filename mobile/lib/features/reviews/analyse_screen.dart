@@ -362,7 +362,7 @@ class UnsupportedLink extends StatelessWidget {
       const SizedBox(height: 16),
       Text(message, textAlign: TextAlign.center, style: t.titleLarge),
       const SizedBox(height: 8),
-      Text('Open the product in the Amazon, Flipkart or Myntra app, tap Share, then choose HTH.',
+      Text('Open the product in the Amazon, Flipkart, Myntra or AJIO app, tap Share, then choose HTH.',
               textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: RC.of(context).muted))
           ,
       const SizedBox(height: 24),
