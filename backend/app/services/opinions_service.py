@@ -9,6 +9,7 @@ nothing. Nothing is ever made up.
 from __future__ import annotations
 
 import base64
+import html
 import json
 import os
 import time
@@ -67,9 +68,9 @@ def youtube(query: str, max_videos: int = 4, comments_per_video: int = 15) -> di
             pass  # comments disabled on many videos
         items.append({
             "source": "youtube",
-            "title": sn.get("title", ""),
-            "text": _short(sn.get("description", "")),
-            "channel": sn.get("channelTitle", ""),
+            "title": html.unescape(sn.get("title", "")),
+            "text": _short(html.unescape(sn.get("description", ""))),
+            "channel": html.unescape(sn.get("channelTitle", "")),
             "published": (sn.get("publishedAt") or "")[:10],
             "url": f"https://www.youtube.com/watch?v={vid}",
             "comments": comments,

@@ -531,8 +531,7 @@ def _independent(opinions: dict | None, reviews: list[dict]) -> dict:
     for src in ("youtube", "reddit"):
         o = opinions.get(src) or {}
         if not o.get("configured"):
-            sources.append({"source": src, "label": PLATFORM_LABELS[src], "status": "not_set_up"})
-            continue
+            continue  # a source without API keys (e.g. Reddit) is simply left out of the result
         its = o.get("items") or []
         sources.append({"source": src, "label": PLATFORM_LABELS[src], "status": "ok" if its else "none_found",
                         "items": [{"title": i.get("title"), "url": i.get("url"), "channel": i.get("channel")} for i in its[:4]]})
@@ -541,8 +540,9 @@ def _independent(opinions: dict | None, reviews: list[dict]) -> dict:
                 if t and len(t.split()) >= 3:
                     items.append(t)
     if not items:
-        return {"available": False, "text": "No YouTube or Reddit opinions found" if any(s["status"] != "not_set_up" for s in sources)
-                else "YouTube and Reddit aren't set up yet", "sources": sources}
+        names = " or ".join(s["label"] for s in sources)
+        return {"available": False, "text": f"No {names} opinions found" if sources
+                else "Independent opinions aren't set up yet", "sources": sources}
     pol = [_vader.polarity_scores(normalize_hinglish(t))["compound"] for t in items]
     pos = sum(c >= 0.05 for c in pol)
     neg = sum(c <= -0.05 for c in pol)
