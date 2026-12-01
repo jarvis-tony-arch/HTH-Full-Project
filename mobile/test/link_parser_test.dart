@@ -77,6 +77,31 @@ void main() {
       expect(r.link!.platform, Platform.ajio);
       expect(r.link!.productId, '469123456_black');
     });
+    test('AJIO short link that redirects', () async {
+      final client = MockClient((req) async {
+        if (req.url.host == 'ajiio.in') {
+          return http.Response('', 302, headers: {'location': 'https://www.ajio.com/netplay-shirt/p/444007099_navy'});
+        }
+        return http.Response('ok', 200);
+      });
+      final r = await readSharedText('Hey, check this out on AJIO! https://ajiio.in/AbC123', client: client);
+      expect(r.link!.platform, Platform.ajio);
+      expect(r.link!.productId, '444007099_navy');
+    });
+    test('short link page that names the product in its HTML', () async {
+      final client = MockClient((req) async => http.Response(
+          '<html><head><link rel="canonical" href="https://www.ajio.com/x/p/700976832_green"></head></html>', 200));
+      final r = await readSharedText('https://ajio.page.link/xyz', client: client);
+      expect(r.link!.productId, '700976832_green');
+    });
+    test('the product link wins over another link in the message', () {
+      expect(extractUrl('Get the AJIO app https://ajio.com/app Product: https://www.ajio.com/x/p/444007099_navy')
+          .toString(), 'https://www.ajio.com/x/p/444007099_navy');
+    });
+    test('AJIO Luxe and mobile hosts', () {
+      expect(identify(Uri.parse('https://luxe.ajio.com/hugo-shirt/p/469581234_white'))!.productId, '469581234_white');
+      expect(identify(Uri.parse('https://m.ajio.com/x/p/469581234_white'))!.platform, Platform.ajio);
+    });
     test('Nykaa is recognised but not shareable yet', () async {
       final r = await readSharedText('https://www.nykaa.com/x/p/1234567',
           client: MockClient((_) async => http.Response('', 200)));

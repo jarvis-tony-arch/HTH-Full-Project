@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Shopping sites HTH knows about. The first three can be shared into the
@@ -64,18 +65,40 @@ class ProductLink {
 }
 
 /// Shared text looks like "Check out this product on Amazon https://amzn.in/d/abc
-/// Hurry!", so pull out the first http(s) URL.
-Uri? extractUrl(String sharedText) {
-  final m = RegExp(r'''https?://[^\s<>"'()]+''', caseSensitive: false).firstMatch(sharedText);
-  if (m == null) {
+/// Hurry!", so pull out the http(s) URLs. A message can hold more than one
+/// link (an app or store link first), so the product link is preferred.
+List<Uri> extractUrls(String sharedText) {
+  final out = <Uri>[];
+  for (final m in RegExp(r'''https?://[^\s<>"'()]+''', caseSensitive: false).allMatches(sharedText)) {
+    final u = Uri.tryParse(_trimTail(m.group(0)!));
+    if (u != null && u.host.isNotEmpty) out.add(u);
+  }
+  if (out.isEmpty) {
     // Some apps share "www.flipkart.com/..." without a scheme.
-    final bare = RegExp(r'''\b(?:www\.|m\.)?(?:amazon\.in|flipkart\.com|myntra\.com)/[^\s<>"']*''',
+    final bare = RegExp(r'''\b(?:www\.|m\.)?(?:amazon\.in|flipkart\.com|myntra\.com|ajio\.com|ajiio\.in)/[^\s<>"']*''',
             caseSensitive: false)
         .firstMatch(sharedText);
-    return bare == null ? null : Uri.tryParse('https://${_trimTail(bare.group(0)!)}');
+    final u = bare == null ? null : Uri.tryParse('https://${_trimTail(bare.group(0)!)}');
+    if (u != null) out.add(u);
   }
-  return Uri.tryParse(_trimTail(m.group(0)!));
+  return out;
 }
+
+/// The most likely product link in the shared text.
+Uri? extractUrl(String sharedText) {
+  final all = extractUrls(sharedText);
+  if (all.isEmpty) return null;
+  return all.firstWhere((u) => identify(u) != null,
+      orElse: () => all.firstWhere((u) => isShortLink(u) || _isShop(u), orElse: () => all.first));
+}
+
+/// Worth opening on the phone when it couldn't be followed directly: a shop
+/// short link or shop page, or any host that names one of the shops.
+bool mightBeShopLink(Uri u) =>
+    isShortLink(u) || _isShop(u) || RegExp(r'ajio|ajiio|amzn|amazon|flipkart|fkrt|myntr').hasMatch(u.host.toLowerCase());
+
+bool _isShop(Uri u) =>
+    RegExp(r'(^|\.)(amazon\.in|amazon\.com|flipkart\.com|myntra\.com|ajio\.com)$').hasMatch(u.host.toLowerCase());
 
 String _trimTail(String s) => s.replaceFirst(RegExp(r'[.,;:!?\]]+$'), '');
 
@@ -83,6 +106,7 @@ const _shortHosts = {
   'amzn.in', 'amzn.to', 'amzn.eu', 'a.co',
   'dl.flipkart.com', 'fkrt.it', 'fkrt.cc', 'fkrt.co',
   'myntr.it', 'myntr.in',
+  'ajiio.in', 'ajio.page.link', 'ajio.app.link', 'ajio.onelink.me', 'ajio.link',
 };
 
 bool isShortLink(Uri u) => _shortHosts.contains(u.host.toLowerCase());
@@ -124,8 +148,10 @@ ProductLink? identify(Uri u) {
     return null;
   }
 
-  if (host == 'ajio.com') {
-    final m = RegExp(r'/p/([a-z0-9_]+)', caseSensitive: false).firstMatch(path);
+  // www., m., luxe. and other AJIO storefronts share the same product codes.
+  if (host == 'ajio.com' || host.endsWith('.ajio.com')) {
+    final m = RegExp(r'/p/([a-z0-9_-]+)', caseSensitive: false).firstMatch(path) ??
+        RegExp(r'^(\d{9}(?:_[a-z0-9]+)?)$', caseSensitive: false).firstMatch(u.queryParameters['productCode'] ?? '');
     return m == null ? null : ProductLink(Platform.ajio, m.group(1)!, u);
   }
   if (host == 'nykaa.com' || host == 'nykaafashion.com') {
@@ -157,12 +183,20 @@ Future<Uri> expandShortLink(Uri u, {http.Client? client}) async {
             'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
       final res = await c.send(req).timeout(const Duration(seconds: 10));
       final loc = res.headers['location'];
-      await res.stream.drain<void>();
       if (res.isRedirect || (res.statusCode >= 300 && res.statusCode < 400 && loc != null)) {
+        await res.stream.drain<void>();
         if (loc == null) break;
         current = current.resolve(loc);
         continue;
       }
+      // Some short links answer with a small page that redirects by script
+      // or names the product in a canonical/og:url tag.
+      final body = await res.stream
+          .take(64)
+          .fold<List<int>>(<int>[], (a, b) => a..addAll(b))
+          .timeout(const Duration(seconds: 5), onTimeout: () => <int>[]);
+      final found = productUrlIn(utf8.decode(body, allowMalformed: true));
+      if (found != null) return found;
       break;
     }
   } on TimeoutException {
@@ -173,6 +207,16 @@ Future<Uri> expandShortLink(Uri u, {http.Client? client}) async {
     if (client == null) c.close();
   }
   return current;
+}
+
+/// A shop product URL written inside a page (redirect pages, canonical tags).
+Uri? productUrlIn(String html) {
+  final text = html.replaceAll(r'\/', '/').replaceAll('&amp;', '&');
+  for (final m in RegExp(r'''https?://[^\s<>"'()\\]+''', caseSensitive: false).allMatches(text)) {
+    final u = Uri.tryParse(_trimTail(m.group(0)!));
+    if (u != null && identify(u) != null && !isShortLink(u)) return u;
+  }
+  return null;
 }
 
 /// The result of reading a shared message.
