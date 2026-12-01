@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 /// HTH Design System — Color Palette
-/// Deep navy/indigo primary with teal accents.
+/// Navy primary, coral accents, cream highlights.
 /// Semantic colors for urgency, sentiment, and confidence.
 class AppColors {
   AppColors._();
 
   // ─── Brand Colors ───────────────────────────────────────
-  static const Color primaryNavy = Color(0xFF0A1628);
-  static const Color primaryIndigo = Color(0xFF2D3A8C);
-  static const Color primaryBlue = Color(0xFF3B5BDB);
-  static const Color accentTeal = Color(0xFF15AABF);
-  static const Color accentCyan = Color(0xFF22B8CF);
-  static const Color accentMint = Color(0xFF38D9A9);
+  static const Color primaryNavy = Color(0xFF14213D);
+  static const Color primaryIndigo = Color(0xFF22335C);
+  static const Color primaryBlue = Color(0xFFE8634A);
+  static const Color accentTeal = Color(0xFFE8634A);
+  static const Color accentCyan = Color(0xFFF28A70);
+  static const Color accentMint = Color(0xFFF6B09E);
 
   // ─── Gradient Definitions ──────────────────────────────
   static const LinearGradient primaryGradient = LinearGradient(
@@ -24,7 +24,7 @@ class AppColors {
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [primaryNavy, Color(0xFF1A2744)],
+    colors: [primaryNavy, Color(0xFF1C2B4D)],
   );
 
   static const LinearGradient accentGradient = LinearGradient(
@@ -36,7 +36,7 @@ class AppColors {
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0A1628), Color(0xFF1A2744), Color(0xFF2D3A8C)],
+    colors: [Color(0xFF14213D), Color(0xFF1C2B4D), Color(0xFF22335C)],
   );
 
   // ─── Urgency Colors ────────────────────────────────────

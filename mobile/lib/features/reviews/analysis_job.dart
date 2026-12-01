@@ -21,7 +21,7 @@ enum ShopSearch { searching, found, notFound, failed }
 /// Everything that happens after a share, in one place:
 ///  1. read the link            2. read reviews on the shared shop
 ///  3. find the same product on other shops (on the phone) + match (backend)
-///  4. read reviews on confirmed matches   5. YouTube/Reddit (backend)
+///  4. read reviews on confirmed matches   5. YouTube (backend)
 ///  6. analyse (backend)
 class AnalysisJob extends ChangeNotifier {
   final String sharedText;

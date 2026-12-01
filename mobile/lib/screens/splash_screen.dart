@@ -39,7 +39,7 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 900),
       vsync: this,
     );
     _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
@@ -89,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1628),
+      backgroundColor: RC.navy,
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
@@ -109,14 +109,14 @@ class _SplashScreenState extends State<SplashScreen>
                         height: 110,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF1E3A5F), Color(0xFF2563EB)],
+                            colors: [Color(0xFFE8634A), Color(0xFFF29A82)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(32),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF2563EB).withOpacity(0.4),
+                              color: RC.coral.withOpacity(0.35),
                               blurRadius: 32,
                               offset: const Offset(0, 12),
                             ),
@@ -135,7 +135,7 @@ class _SplashScreenState extends State<SplashScreen>
                         style: GoogleFonts.inter(
                           fontSize: 48,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: RC.cream,
                           letterSpacing: 10,
                         ),
                       ),
@@ -146,7 +146,7 @@ class _SplashScreenState extends State<SplashScreen>
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: Colors.white.withOpacity(0.55),
+                          color: RC.cream.withOpacity(0.6),
                           letterSpacing: 2.5,
                         ),
                       ),
@@ -158,17 +158,17 @@ class _SplashScreenState extends State<SplashScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB).withOpacity(0.15),
+                          color: RC.coral.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: const Color(0xFF2563EB).withOpacity(0.3),
+                            color: RC.coral.withOpacity(0.35),
                           ),
                         ),
                         child: Text(
                           'Powered by NLP',
                           style: GoogleFonts.inter(
                             fontSize: 11,
-                            color: const Color(0xFF60A5FA),
+                            color: const Color(0xFFFFA58F),
                             letterSpacing: 1.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -181,7 +181,7 @@ class _SplashScreenState extends State<SplashScreen>
                         height: 28,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white.withOpacity(0.4),
+                          color: RC.cream.withOpacity(0.45),
                         ),
                       ),
                     ],

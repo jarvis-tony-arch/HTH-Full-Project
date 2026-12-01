@@ -11,6 +11,7 @@ import 'screens/splash_screen.dart';
 import 'features/reviews/share_listener.dart';
 import 'features/reviews/history_store.dart';
 import 'features/reviews/settings_sheet.dart';
+import 'features/reviews/rtheme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +44,7 @@ class HTHApp extends StatelessWidget {
         navigatorKey: appNavigatorKey,
         title: 'HTH',
         debugShowCheckedModeBanner: false,
+        scrollBehavior: const SmoothScroll(),
         theme: ThemeData(
           useMaterial3: true,
           brightness: Brightness.dark,
@@ -51,6 +53,7 @@ class HTHApp extends StatelessWidget {
             primary: Pal.blue,
             surface: Pal.bg,
           ),
+          pageTransitionsTheme: smoothTransitions,
         ),
         home: const SplashScreen(),
       )),

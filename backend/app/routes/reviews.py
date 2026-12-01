@@ -44,7 +44,7 @@ def match(request: MatchRequest):
 
 @router.post("/independent-opinions", response_model=OpinionsResponse)
 def opinions(request: OpinionsRequest):
-    """YouTube + Reddit through their official APIs (keys in env vars)."""
+    """YouTube through its official API (key in an env var)."""
     return independent_opinions(request.query)
 
 

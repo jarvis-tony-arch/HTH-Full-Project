@@ -79,7 +79,7 @@ Future<void> _open(BuildContext context, String? url) async {
 }
 
 String _platform(String? p) => Platform.byName(p)?.label ??
-    switch (p) { 'youtube' => 'YouTube', 'reddit' => 'Reddit', _ => p ?? '' };
+    switch (p) { 'youtube' => 'YouTube', _ => p ?? '' };
 
 // ─── building blocks ───────────────────────────────────────────────────
 
@@ -545,7 +545,7 @@ class _Independent extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
-                    Icon(s['source'] == 'youtube' ? Icons.play_circle_outline_rounded : Icons.forum_outlined, color: c.muted),
+                    Icon(Icons.play_circle_outline_rounded, color: c.muted),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${it['title']}', maxLines: 2, overflow: TextOverflow.ellipsis)),
                   ]),

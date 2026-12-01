@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HTH navy: launch screen matches the Flutter splash, so start-up is seamless. -->
+    <color name="hth_navy">#14213D</color>
+</resources>

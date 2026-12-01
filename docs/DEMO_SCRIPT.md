@@ -8,7 +8,7 @@ HTH is now a review analyser: in a shopping app, tap **Share → HTH** on a prod
 - **The Render backend must have the review-analyser endpoints deployed** (`/analyze-reviews`, `/match-products`, `/independent-opinions`, `/review-selectors`). Until it is redeployed, live checks end with "couldn't reach our server to analyse them"; use demo mode (Part A2) or run the backend locally (below).
 - Open `https://hth-backend-5q9g.onrender.com/health` a minute before. The free tier sleeps; the app also wakes it while the phone is reading pages.
 - Local backend for rehearsal: `uvicorn main:app` in `backend/`, then build with `flutter build apk --debug --dart-define=API_URL=http://10.0.2.2:8000` for the emulator.
-- Optional: set `YOUTUBE_API_KEY`, `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` on the backend. Without them the "Independent opinions" card says "Not connected yet" (nothing is made up).
+- Optional: set `YOUTUBE_API_KEY` on the backend (set on Render). Without it the "Independent opinions" card says they aren't set up (nothing is made up).
 
 ## A1. Live share demo (tested on the emulator, 2026-11-27, local backend)
 

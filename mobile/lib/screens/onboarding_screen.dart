@@ -171,7 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Pal.blue, Color(0xFF1D4ED8)],
+                      colors: [Pal.blue, Color(0xFFC8452E)],
                     ),
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
