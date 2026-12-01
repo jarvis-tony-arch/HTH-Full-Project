@@ -105,6 +105,24 @@ class AnalysisJob extends ChangeNotifier {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
     final meta = mainSrc.meta;
+    // The link opened an error page ("Page Not Found"), not a product: say so
+    // instead of searching other shops and YouTube for the error's title.
+    if (meta != null && looksLikeMissingPage(meta.title) && mainSrc.reviews.isEmpty) {
+      for (final c in _collectors) {
+        c.stop();
+      }
+      for (final h in List.of(handoffs)) {
+        h.skip(); // never leave a sign-in page waiting for an error page
+      }
+      _watchdog?.cancel();
+      await mainDone;
+      if (_disposed) return;
+      _closeReaders();
+      problem = missingPageMessage(link!.platform.label);
+      stage = JobStage.failed;
+      _changed();
+      return;
+    }
     Future<void>? opinionsDone;
     if (meta != null && meta.title.isNotEmpty) {
       query = searchQuery(meta);

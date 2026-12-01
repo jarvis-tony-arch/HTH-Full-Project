@@ -185,6 +185,25 @@ class LinkResult {
 
 const unsupportedMessage = 'Share a product from Amazon, Flipkart or Myntra';
 
+/// Shop error pages ("Page Not Found", "404", "Sorry, we couldn't find…")
+/// that a link can open instead of a product. Their title must never be
+/// treated as a product name.
+final _missingPage = RegExp(
+  // A short title that is only the error, maybe after the shop name
+  // ("Amazon.in: Page Not Found", "404 - Page not found"). Product titles
+  // that merely mention "404" or "not found" are longer and don't match.
+  r"(^|[:|–-]\s*)(page not found|not found|error 404|404)(\s*[:|–-].{0,30})?$"
+  r"|\bpage (could not|couldn'?t|cannot|can'?t) be (found|displayed)\b"
+  r"|\b(sorry|oops)\b.{0,40}\b(could ?n[o']?t|cannot|can'?t|unable to) find\b"
+  r"|\b(page|product|item) (does ?n[o']?t|no longer) exists?\b"
+  r"|^something went wrong",
+  caseSensitive: false,
+);
+
+bool looksLikeMissingPage(String title) => _missingPage.hasMatch(title.trim());
+
+String missingPageMessage(String shop) => "This product page couldn't be found on $shop";
+
 /// Shared text → supported product link, or a friendly problem message.
 Future<LinkResult> readSharedText(String text, {http.Client? client}) async {
   final url = extractUrl(text);
