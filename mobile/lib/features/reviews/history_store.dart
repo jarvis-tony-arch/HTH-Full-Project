@@ -26,9 +26,24 @@ class SavedAnalysis {
 
 class HistoryStore extends ChangeNotifier {
   static const _key = 'review_history_v1';
-  static const _max = 20;
+  static const _max = 50;
   final List<SavedAnalysis> _items = [];
   List<SavedAnalysis> get items => List.unmodifiable(_items);
+
+  /// Set by the account store while someone is signed in, so each check
+  /// saved or removed here is mirrored to their account.
+  void Function(SavedAnalysis a)? onAdded;
+  void Function(String id)? onRemoved;
+
+  /// Adds checks saved in the account that aren't on this phone yet.
+  Future<void> mergeFromAccount(List<SavedAnalysis> remote) async {
+    for (final r in remote) {
+      if (!_items.any((x) => x.id == r.id)) _items.add(r);
+    }
+    _items.sort((a, b) => b.savedAt.compareTo(a.savedAt));
+    if (_items.length > _max) _items.removeRange(_max, _items.length);
+    await _save();
+  }
 
   Future<void> load() async {
     try {
@@ -50,11 +65,13 @@ class HistoryStore extends ChangeNotifier {
     _items.insert(0, a);
     if (_items.length > _max) _items.removeRange(_max, _items.length);
     await _save();
+    onAdded?.call(a);
   }
 
   Future<void> remove(String id) async {
     _items.removeWhere((x) => x.id == id);
     await _save();
+    onRemoved?.call(id);
   }
 
   Future<void> clear() async {

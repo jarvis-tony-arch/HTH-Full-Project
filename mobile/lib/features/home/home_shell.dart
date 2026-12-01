@@ -11,6 +11,8 @@ import '../resolve/home_screen.dart';
 import '../reviews/review_home.dart';
 import '../reviews/rtheme.dart';
 import '../reviews/settings_sheet.dart';
+import '../account/account_screen.dart';
+import '../account/account_store.dart';
 
 /// Home: top bar, three tabs (Check · History · Get help) and the floating
 /// glass bottom bar. Tabs keep their state; switching cross-fades.
@@ -116,12 +118,17 @@ class _TopBar extends StatelessWidget {
       child: Row(children: [
         const LogoLockup(),
         const Spacer(),
-        _RoundButton(
-          tooltip: 'Settings',
-          icon: Icons.tune_rounded,
-          cream: true,
-          onTap: () => showSettingsSheet(context),
-        ),
+        Builder(builder: (context) {
+          final acc = context.watch<AccountStore>();
+          final name = acc.account?.name.trim() ?? '';
+          return _RoundButton(
+            tooltip: acc.signedIn ? 'Your account' : 'Sign in',
+            icon: Icons.person_outline_rounded,
+            letter: acc.signedIn && name.isNotEmpty ? name[0].toUpperCase() : null,
+            cream: true,
+            onTap: () => Navigator.of(context).push(reviewRoute(const AccountScreen())),
+          );
+        }),
         const SizedBox(width: 8),
         _RoundButton(tooltip: 'Menu', icon: Icons.menu_rounded, onTap: () => _showMenu(context)),
       ]),
@@ -141,6 +148,10 @@ class _TopBar extends StatelessWidget {
                 Navigator.pop(sheet);
                 Navigator.of(context).push(reviewRoute(const CasesScreen()));
               }),
+            _MenuRow(Icons.person_outline_rounded, 'Account', 'Sign in to save your checks', () {
+              Navigator.pop(sheet);
+              Navigator.of(context).push(reviewRoute(const AccountScreen()));
+            }),
             _MenuRow(Icons.tune_rounded, 'Settings', 'Demo mode, server, history', () {
               Navigator.pop(sheet);
               showSettingsSheet(context);
@@ -186,9 +197,10 @@ class _MenuRow extends StatelessWidget {
 class _RoundButton extends StatelessWidget {
   final String tooltip;
   final IconData icon;
+  final String? letter; // shown instead of the icon (account initial)
   final bool cream;
   final VoidCallback onTap;
-  const _RoundButton({required this.tooltip, required this.icon, required this.onTap, this.cream = false});
+  const _RoundButton({required this.tooltip, required this.icon, required this.onTap, this.cream = false, this.letter});
   @override
   Widget build(BuildContext context) => Tooltip(
         message: tooltip,
@@ -206,7 +218,12 @@ class _RoundButton extends StatelessWidget {
                 child: SizedBox(
                   width: 46,
                   height: 46,
-                  child: Icon(icon, size: 21, color: cream ? T.navy950 : T.cream50),
+                  child: letter != null
+                      ? Center(
+                          child: Text(letter!,
+                              style: TextStyle(color: cream ? T.navy950 : T.cream50, fontSize: 19, fontWeight: FontWeight.w700)),
+                        )
+                      : Icon(icon, size: 21, color: cream ? T.navy950 : T.cream50),
                 ),
               ),
             ),

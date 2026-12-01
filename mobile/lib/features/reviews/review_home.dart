@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../../design/glass.dart';
 import '../../design/tokens.dart';
 import '../home/home_shell.dart';
+import '../account/account_screen.dart';
+import '../account/account_store.dart';
 import 'history_store.dart';
 import 'link_parser.dart';
 import 'result_screen.dart';
@@ -137,9 +139,32 @@ class HistoryTab extends StatelessWidget {
         const SizedBox(height: T.s1),
         Reveal(
           index: i++,
-          child: Text('Products you checked. Saved on this phone only. Swipe left to remove.', style: t.bodyMedium),
+          child: Text(
+              context.watch<AccountStore>().signedIn
+                  ? 'Products you checked, saved to your account. Swipe left to remove.'
+                  : 'Products you checked, saved on this phone. Swipe left to remove.',
+              style: t.bodyMedium),
         ),
         const SizedBox(height: T.s3),
+        if (!context.watch<AccountStore>().signedIn)
+          Reveal(
+            index: i++,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: T.s2),
+              child: GlassCard(
+                tint: const Color(0x14FF6B57),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Keep your checks safe', style: t.titleMedium),
+                  const SizedBox(height: 4),
+                  Text('Sign in and every product you check is saved to your account, on any phone.', style: t.bodyMedium),
+                  const SizedBox(height: T.s2),
+                  PillButton('Sign in or create account',
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: () => Navigator.of(context).push(reviewRoute(const AccountScreen()))),
+                ]),
+              ),
+            ),
+          ),
         if (history.isEmpty)
           Reveal(
             index: i++,
