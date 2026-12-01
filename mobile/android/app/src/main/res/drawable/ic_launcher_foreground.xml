@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTH launcher mark: cream review bubble with a coral verdict tick (108dp adaptive canvas).
+     Same shapes as mobile/tool/make_launcher_icon.py, which draws the PNG fallbacks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FBF5EA"
+        android:pathData="M41,29 H67 A11,11 0 0 1 78,40 V56 A11,11 0 0 1 67,67 H41 A11,11 0 0 1 30,56 V40 A11,11 0 0 1 41,29 Z" />
+    <path android:fillColor="#FBF5EA" android:pathData="M38,62 L35,79 L54,66 Z" />
+    <path android:strokeColor="#E8634A" android:strokeWidth="6.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M41,48 L50,57 L67,40" />
+</vector>
