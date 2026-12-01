@@ -62,12 +62,47 @@ class AnalysisJob extends ChangeNotifier {
   int get total => sources.fold(0, (n, s) => n + s.reviews.length);
   List<PageReader> get allReaders => [...readers.values, ...searchReaders];
 
+  /// Some shop short links (AJIO's, for one) only redirect inside a real
+  /// browser. Open the link on the phone, like tapping it, and see which
+  /// product page it lands on.
+  Future<LinkResult?> _openOnPhone() async {
+    final url = extractUrl(sharedText);
+    if (url == null || !mightBeShopLink(url)) return null;
+    final reader = PageReader();
+    try {
+      await reader.load(url, timeout: const Duration(seconds: 12));
+      for (var i = 0; i < 12 && !_disposed; i++) {
+        final seen = <String>[reader.currentUrl];
+        try {
+          final r = await reader.controller.runJavaScriptReturningResult(
+              r'''[location.href, (document.querySelector("link[rel=canonical]") || {}).href || "",
+                (document.querySelector('meta[property="og:url"]') || {}).content || ""].join(" ")''');
+          seen.add(r.toString());
+        } catch (_) {}
+        final found = productUrlIn(seen.join(' '));
+        if (found != null) {
+          final link = identify(found)!;
+          if (!shareablePlatforms.contains(link.platform)) return null;
+          return LinkResult.ok(link);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    } catch (_) {
+      // Fall back to the message about the link.
+    } finally {
+      reader.dispose();
+    }
+    return null;
+  }
+
   void _changed() {
     if (!_disposed) notifyListeners();
   }
 
   Future<void> start() async {
-    final r = await readSharedText(sharedText);
+    var r = await readSharedText(sharedText);
+    if (_disposed) return;
+    if (r.link == null) r = await _openOnPhone() ?? r;
     if (_disposed) return;
     if (r.link == null) {
       problem = r.problem;
