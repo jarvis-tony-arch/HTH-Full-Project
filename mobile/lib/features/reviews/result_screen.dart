@@ -528,7 +528,7 @@ class _Independent extends StatelessWidget {
     final sources = (ind['sources'] as List? ?? const []).cast<Map>();
     return _CardBox(
       title: 'Independent opinions',
-      subtitle: 'YouTube and Reddit, kept separate from shop reviews',
+      subtitle: 'Kept separate from shop reviews',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if ((ind['text'] ?? '').toString().isNotEmpty) Text('${ind['text']}', style: const TextStyle(fontWeight: FontWeight.w700)),
         for (final s in sources) ...[
