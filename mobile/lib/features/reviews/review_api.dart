@@ -34,4 +34,9 @@ class ReviewApi {
 
   static Future<Map<String, dynamic>?> analyzeReviews(Map<String, dynamic> body) =>
       _post('/analyze-reviews', body, timeout: const Duration(seconds: 60));
+
+  /// "Ask about this product": answered from the result's own reviews.
+  static Future<Map<String, dynamic>?> ask(String question, List corpus, String category) =>
+      _post('/ask-reviews', {'question': question, 'corpus': corpus, 'category': category},
+          timeout: const Duration(seconds: 30));
 }

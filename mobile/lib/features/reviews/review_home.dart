@@ -16,6 +16,8 @@ import 'result_screen.dart';
 import 'rtheme.dart';
 import 'settings_sheet.dart';
 import 'share_listener.dart';
+import 'watch_store.dart';
+import 'watch_ui.dart';
 
 /// "Check" tab: hero, paste-a-link panel, how-to strip, recent checks, demos.
 class ReviewHome extends StatefulWidget {
@@ -106,6 +108,10 @@ class _ReviewHomeState extends State<ReviewHome> {
         ),
         const SizedBox(height: T.s4),
         Reveal(index: i++, child: const _HowTo()),
+        if ((context.watch<WatchStore?>()?.items ?? const []).isNotEmpty) ...[
+          const SizedBox(height: T.s4 + 4),
+          Reveal(index: i++, child: const WatchingSection()),
+        ],
         if (history.isNotEmpty) ...[
           const SizedBox(height: T.s4 + 4),
           Reveal(

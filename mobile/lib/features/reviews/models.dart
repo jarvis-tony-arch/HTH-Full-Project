@@ -31,7 +31,9 @@ class Review {
   });
 
   /// Used to drop the same review seen twice (e.g. product page + page 1).
-  String get key => id.isNotEmpty ? '$platform:$id' : '$platform:${rating.round()}:${title.toLowerCase()}:${text.toLowerCase()}';
+  /// Amazon repeats a review inside its photo pop-up with a prefixed id
+  /// ("carouselModal_IMAGE_R21KD..."): the same review, the same key.
+  String get key => id.isNotEmpty ? '$platform:${id.replaceFirst(RegExp(r'^.*_(?=R[A-Z0-9]{8,}$)'), '')}' : '$platform:${rating.round()}:${title.toLowerCase()}:${text.toLowerCase()}';
 
   factory Review.fromPage(String platform, Map<String, dynamic> j) => Review(
         platform: platform,

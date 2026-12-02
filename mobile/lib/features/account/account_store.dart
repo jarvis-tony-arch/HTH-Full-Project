@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_service.dart';
 import '../reviews/history_store.dart';
+import '../reviews/watch_store.dart';
 
 /// A signed-in HTH account.
 class Account {
@@ -22,7 +23,11 @@ class Account {
 /// salted hash); the phone keeps just the sign-in token.
 class AccountStore extends ChangeNotifier {
   final HistoryStore history;
-  AccountStore(this.history);
+
+  /// Watched products follow the account too (optional so older callers and
+  /// tests that only use history keep working).
+  final WatchStore? watches;
+  AccountStore(this.history, [this.watches]);
 
   static const _tokenKey = 'hth_auth_token_v1';
   static const _userKey = 'hth_auth_user_v1';
@@ -89,6 +94,7 @@ class AccountStore extends ChangeNotifier {
       await p.remove(_userKey);
     } catch (_) {}
     await history.clear();
+    await watches?.clear();
     notifyListeners();
   }
 
@@ -134,16 +140,56 @@ class AccountStore extends ChangeNotifier {
     } catch (_) {
       // Offline: try again next time the app opens or a check is saved.
     }
+    await _syncWatches();
+  }
+
+  /// Same two-way sync for the watchlist.
+  Future<void> _syncWatches() async {
+    final w = watches;
+    if (w == null || !signedIn) return;
+    try {
+      final r = await http.get(Uri.parse('${ApiService.baseUrl}/me/watch'), headers: _headers).timeout(_timeout);
+      if (r.statusCode != 200) return;
+      final remote = [
+        for (final row in (jsonDecode(utf8.decode(r.bodyBytes)) as List).whereType<Map>())
+          WatchItem.fromJson(row.cast<String, dynamic>()),
+      ];
+      final have = remote.map((e) => e.key).toSet();
+      final toUpload = w.items.where((x) => !have.contains(x.key)).toList();
+      await w.mergeFromAccount(remote);
+      for (final x in toUpload) {
+        await _uploadWatch(x);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _uploadWatch(WatchItem x) async {
+    try {
+      await http
+          .put(Uri.parse('${ApiService.baseUrl}/me/watch'),
+              headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(x.toAccountJson()))
+          .timeout(_timeout);
+    } catch (_) {}
+  }
+
+  Future<void> _removeWatch(String key) async {
+    try {
+      await http.delete(Uri.parse('${ApiService.baseUrl}/me/watch/${Uri.encodeComponent(key)}'), headers: _headers).timeout(_timeout);
+    } catch (_) {}
   }
 
   void _hook() {
     history.onAdded = (a) => unawaited(_upload(a));
     history.onRemoved = (id) => unawaited(_remove(id));
+    watches?.onAdded = (x) => unawaited(_uploadWatch(x));
+    watches?.onRemoved = (k) => unawaited(_removeWatch(k));
   }
 
   void _unhook() {
     history.onAdded = null;
     history.onRemoved = null;
+    watches?.onAdded = null;
+    watches?.onRemoved = null;
   }
 
   Future<void> _upload(SavedAnalysis a) async {

@@ -121,7 +121,9 @@ def clean_reviews(sources: list[dict], collected_at: str | None = None) -> tuple
             key = _norm_key(full)
             # Many different buyers write just "Nice": only drop true repeats
             # (same review id, or same text + stars + date).
-            rid = (r.get("id") or "").strip()
+            # Amazon repeats a review inside its photo pop-up with a prefixed
+            # id ("carouselModal_IMAGE_R21KD..."): it's the same review.
+            rid = re.sub(r"^.*_(R[A-Z0-9]{8,})$", r"\1", (r.get("id") or "").strip())
             shop_key = f"id:{rid}" if rid else f"{key}|{r.get('rating')}|{r.get('date_raw')}"
             if (platform, shop_key) in seen_in_shop:
                 dropped += 1
@@ -213,6 +215,85 @@ def _sentence_polarity(sent_en: str, rating: float) -> int:
     return 0
 
 
+# Words that are complaints in themselves: "heats up" is negative and "no
+# heating" is praise, whatever a general sentiment model makes of them.
+# ("Heats quickly" is what a kettle should do, so it isn't a complaint.)
+_COMPLAINT = re.compile(
+    r"\b(heat(s|ing|ed)?( up)?(?! (fast|quickly|evenly|properly|well))|(gets?|getting|becomes?|became) (very |too |so )?hot|"
+    r"lag(s|gy|ging)?|hang(s|ing)?|drain\w*|disconnect\w*|break(s|ing)?|broke\w*|"
+    r"crack\w*|leak\w*|stopp?ed working|not working|doesn'?t work|dead|died|issues?|problems?|defect\w*|faulty|"
+    r"smell(s|y)?|itch\w*|rash\w*|pain(ful)?|shrink\w*|shrunk|fad(e|es|ed|ing)|bleed\w*|slow|delay\w*|"
+    r"mute|muffled|distort\w*|noisy|crackl\w*|hiss\w*|not function\w*|"
+    r"poor(ly)?|worst|wrost|pathetic|useless|terrible|horrible|awful|bad(ly)?)\b", re.I)
+# "no heating", "didn't face any lag", "not much noise": the negation may
+# only be separated from the complaint by filler words. In "clarity was not
+# there, very poor" the "not" belongs to "there", and "poor" stands.
+_NEG_BEFORE = re.compile(
+    r"\b(no|not|non|never|without|zero|nor|hardly|barely|n't|dont|doesnt|didnt|isnt|wasnt)\W+"
+    r"((very|so|too|really|that|any|a|an|the|much|such|even|single|more|major|big|real|at|all|of|from|by|in|"
+    r"face|faced|facing|get|got|getting|have|had|having|see|saw|seen|notic\w*|find|found|experienc\w*|feel|felt)\W+){0,3}$",
+    re.I)
+_CLAUSE = re.compile(r"[,;]|\s+-\s+")
+
+
+def about(sentence: str, rx: re.Pattern) -> str:
+    """The part of a sentence that is about the topic: "Bass is good, mic is
+    bad" is praise for the bass and a complaint about the mic."""
+    parts = [p.strip() for p in _CLAUSE.split(sentence) if p.strip()]
+    text = " ".join(p for p in parts if rx.search(p))
+    return text if len(text.split()) >= 2 else sentence
+
+
+# Whole phrases that are complaints, whatever words they contain ("don't
+# waste your money" has a "don't" that must not flip it into praise).
+_COMPLAINT_PHRASES = re.compile(
+    r"\b((pls |please )?(don'?t|do not|never) (buy|waste|go for|purchase|recommend)\w*|"
+    r"wast(e|ed|ing) (of |my |your |the )?(money|time)|money waste|"
+    r"not (worth|recommended|value for money)|"
+    r"could('?ve| have)? been (better|more|improved)|could be (better|improved)|needs? (to be )?improv\w*|"
+    r"should (have|provide|give|improve)\w*|"
+    r"too (thin|thick|small|big|tight|loose|short|long|heavy|hard|costly|expensive|slow|weak)|"
+    r"(price|cost) is (too |very |a bit |bit |little |slightly )?(high|more|expensive)|over ?priced|too (costly|expensive)|"
+    r"(makes?|making) (a )?(lot of |too much |so much )?(noise|sound)|(lot of|too much|so much|very) (noise|noisy)|"
+    r"not (up ?to|upto) the mark|(i )?(just |only )?wish (it|the|they|there|this)\b)\b", re.I)
+# "Best heating capability", "heats evenly": what a kettle or iron should do.
+_GOOD_BEFORE_HEAT = re.compile(r"\b(best|good|great|excellent|fast|quick|even|nice|superb|amazing)\W+$", re.I)
+# "Reduced my oily skin problem", "cleared my acne": a problem that went away.
+_RESOLVED_BEFORE = re.compile(r"\b(reduc|solv|fix|clear|remov|cur|heal|control|lighten|minimi[sz])\w*\b\W+(\w+\W+){0,3}$", re.I)
+_RESOLVED_AFTER = re.compile(r"^\W+(my |the |all )?(dark )?(spots?|marks?|tan|pigment\w*|scars?|blemish\w*)\b", re.I)
+
+
+def opinion_polarity(text: str, rating: float) -> int:
+    """+1 / -1 / 0 for words about one topic: complaint phrases and words
+    first ("no ..." / "doesn't ..." flip a complaint word, a problem that was
+    "reduced" or "cleared" is praise), then general sentiment."""
+    score = -len(_COMPLAINT_PHRASES.findall(text))
+    rest = _COMPLAINT_PHRASES.sub(" ", text)
+    prev_end, prev_sign = -10, 0
+    for m in _COMPLAINT.finditer(rest):
+        # "heating issue", "connectivity problem": one complaint, said once,
+        # and "no heating issue" negates both words.
+        if re.fullmatch(r"(issues?|problems?)", m.group(0), re.I) and m.start() - prev_end <= 2 and prev_sign:
+            prev_end = m.end()
+            continue
+        before = rest[max(0, m.start() - 30):m.start()].replace("’", "'").replace("n't", " n't")
+        if m.group(0).lower().startswith("heat") and _GOOD_BEFORE_HEAT.search(before):
+            continue
+        sign = 1 if (_NEG_BEFORE.search(before) or _RESOLVED_BEFORE.search(before)
+                     or _RESOLVED_AFTER.search(rest[m.end():m.end() + 30])) else -1
+        score += sign
+        prev_end, prev_sign = m.end(), sign
+    if score:
+        return 1 if score > 0 else -1
+    return _sentence_polarity(text, rating)
+
+
+def topic_polarity(sentence: str, rx: re.Pattern, rating: float) -> int:
+    """How one sentence feels about the topic [rx] matches. Used by every
+    per-topic share in HTH (aspects, details, questions), so they agree."""
+    return opinion_polarity(about(sentence, rx), rating)
+
+
 def _quote(text: str, n: int = 160) -> str:
     t = " ".join((text or "").split())
     return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
@@ -230,7 +311,7 @@ def aspect_sentiment(reviews: list[dict]) -> dict[str, dict]:
             if not hit_sents:
                 continue
             mentioned += 1
-            score = sum(_sentence_polarity(s, r["rating"]) for s in hit_sents)
+            score = sum(topic_polarity(s, _ASPECT_RE[key], r["rating"]) for s in hit_sents)
             if score > 0:
                 pos += 1
                 wpos += r.get("w", 1.0)
@@ -244,6 +325,7 @@ def aspect_sentiment(reviews: list[dict]) -> dict[str, dict]:
             # Quote the original words of the review (sentence-aligned when possible).
             orig = sentences(r["text"])
             q = next((s for s in orig if _ASPECT_RE[key].search(normalize_hinglish(s) if r["hinglish"] else s)), r["text"])
+            q = about(q, _ASPECT_RE[key]) if not r["hinglish"] else q
             quotes[bucket].append({"text": _quote(q), "rating": r["rating"], "platform": r["platform"],
                                    "helpful": r["helpful"]})
         for b in quotes:
@@ -326,10 +408,59 @@ _GENERIC = {"good", "nice", "nice product", "good product", "best", "super", "aw
             "worth it", "value for money", "good quality", "loved it", "love it", "fine", "ok", "okay"}
 
 
+_DETAIL_RE: re.Pattern | None = None
+
+
+def _detail_re() -> re.Pattern:
+    """Words that say something specific about a product (fit, comfort,
+    sound, battery, fabric...). Broad words like "quality" or "worth" don't
+    count: "Good quality" says no more than "Good"."""
+    global _DETAIL_RE
+    if _DETAIL_RE is None:
+        from app.services.review_insights import FINE  # imports this module
+        words = [w for k in ("size_fit", "colour_looks", "material", "durability", "delivery", "authenticity")
+                 for w in ASPECTS[k]["words"]]
+        words += [w for cat, items in FINE.items() if cat != "general" for k, _, ws in items if k != "quantity" for w in ws]
+        words += ["look(s|ing)?", "b[ae]tt?ery"]  # common spellings in short reviews
+        _DETAIL_RE = re.compile(r"\b(" + "|".join(words) + r")\b", re.I)
+    return _DETAIL_RE
+
+
+def _body(r: dict) -> str:
+    """The buyer's own words, without a title picked from the shop's list
+    ("Must buy!", "Worth every penny")."""
+    t, title = r["text"], r.get("title") or ""
+    if title and t.lower().startswith(title.lower()):
+        t = t[len(title):].lstrip(" .!:-")
+    return t
+
+
 def _generic(r: dict) -> bool:
-    t = _norm_key(r["text"]).replace(" product", " product").strip()
+    """A 5-star review that says nothing specific about the product."""
+    if r["rating"] < 5:
+        return False
+    body = _body(r)
+    if _detail_re().search(body) or _vader.polarity_scores(body)["compound"] < 0:
+        return False  # says something specific, or isn't praise at all
+    t = _norm_key(body)
     t2 = re.sub(r"\b(very|so|really|nice|good)\b\s*(?=\1)", "", t)
-    return r["rating"] >= 5 and (r["words"] <= 4 or t in _GENERIC or t2 in _GENERIC)
+    return len(re.findall(r"\w+", body)) <= 4 or t in _GENERIC or t2 in _GENERIC
+
+
+def _mismatch(r: dict) -> bool:
+    """Stars that go against every sentence: 5 stars with only complaints,
+    or 1-2 stars with only praise. Mixed reviews ("great, but...") aren't."""
+    if r["words"] < 5 or not r["rating"]:
+        return False
+    # Judged on the buyer's own words: a title picked from the shop's list
+    # ("Could be way better") is a label, not a sentence.
+    body = _body(r)
+    sents = [_vader.polarity_scores(x)["compound"] for x in sentences(body)] or [r["compound"]]
+    if r["rating"] >= 4:
+        return r["compound"] <= -0.4 and max(sents) < 0.3
+    if r["rating"] <= 2:
+        return r["compound"] >= 0.5 and min(sents) > -0.3
+    return False
 
 
 def near_duplicates(reviews: list[dict], threshold: float = 0.9) -> list[tuple[int, int, float]]:
@@ -348,10 +479,19 @@ def near_duplicates(reviews: list[dict], threshold: float = 0.9) -> list[tuple[i
 
 
 def review_bursts(reviews: list[dict], window_days: int = 3) -> dict | None:
+    """The busiest few days of reviews, against the product's normal pace.
+
+    The normal pace is measured over the main period of the dates (10th to
+    90th percentile), so one or two very old reviews don't make a steady
+    stream of recent reviews look like a burst. HTH reads the newest reviews
+    first, so a product that simply sells steadily shows a short, even
+    period: that is not a burst either (the period must be 14+ days)."""
     dated = sorted(r["date"] for r in reviews if r["date"] and r["date_precision"] == "day")
-    if len(dated) < 12:
+    n = len(dated)
+    if n < 12:
         return None
-    span = (dated[-1] - dated[0]).days + 1
+    lo, hi = dated[int(0.1 * (n - 1))], dated[int(round(0.9 * (n - 1)))]
+    span = (hi - lo).days + 1
     best_n, best_start = 0, dated[0]
     j = 0
     for i, d in enumerate(dated):
@@ -359,43 +499,132 @@ def review_bursts(reviews: list[dict], window_days: int = 3) -> dict | None:
             j += 1
         if i - j + 1 > best_n:
             best_n, best_start = i - j + 1, dated[j]
-    share = best_n / len(dated)
-    expected = min(1.0, window_days / span) if span > 0 else 1.0
-    return {"share": round(share, 3), "count": best_n, "start": best_start.isoformat(),
-            "window_days": window_days, "suspicious": span >= 30 and share >= 0.25 and share >= 4 * expected}
+    share = best_n / n
+    normal_rate = n / max(span, window_days)
+    times = (best_n / window_days) / normal_rate
+    return {"share": round(share, 3), "count": best_n, "start": best_start.isoformat(), "window_days": window_days,
+            "period_days": span, "times_normal": round(times, 1),
+            "suspicious": span >= 14 and best_n >= 8 and share >= 0.25 and times >= 4}
+
+
+
+# Reviews that say they were rewarded: a free product, cashback or a gift
+# for the review, or the seller asking for 5 stars. Delivery agents asking
+# for a 5-star *delivery* rating is common and not about the product, so
+# "delivery boy asked for 5 star" is not counted.
+_INCENTIVE = [re.compile(p, re.I) for p in (
+    r"\b(got|received|get|was given|were given|sent)\b[\w\s,]{0,25}?\b(for free|free of (cost|charge)|as a free sample|complimentary)\b",
+    r"\bin (exchange|return) for (my |an? )?(honest |unbiased |genuine )?(review|feedback|rating)\b",
+    r"\b(seller|brand|company|manufacturer)\b[\w\s,]{0,40}?\b(asked|told|requested|forced|pressuri[sz]ed|called|messaged)\b[\w\s,]{0,30}?\b(5|five)[ -]?stars?\b",
+    r"\b(cashback|cash back|refund|money back|reward|gift card|gift|coupon|voucher)\b[\w\s,]{0,30}?\bfor (giving |writing |posting |leaving )?(a |this |my )?(5[ -]?star |five[ -]?star |good |positive )?(review|rating|feedback)s?\b",
+    r"\b(review|rating)s? for (cashback|cash back|refund|a reward|reward|money)\b",
+    r"\b(paid|sponsored) review\b",
+)]
+_INCENTIVE_NOT = re.compile(r"\b(not|no|never|isn'?t|wasn'?t|without|nor|neither)\b[\w\s,']{0,20}$", re.I)
+
+
+def incentivised(text: str) -> bool:
+    """True when the review says it was rewarded ("not a paid review" is not)."""
+    for p in _INCENTIVE:
+        for m in p.finditer(text or ""):
+            if not _INCENTIVE_NOT.search(text[max(0, m.start() - 30):m.start()]):
+                return True
+    return False
+
+
+def positive_burst(reviews: list[dict], window_days: int = 3) -> tuple[dict | None, set[int]]:
+    """A sudden cluster of 4-5 star reviews (by day-precise dates). Returns
+    the burst info and the indexes of the 4-5 star reviews inside it."""
+    best, inside = None, set()
+    # Per shop: each shop's review list is sampled in its own way.
+    for platform in sorted({r["platform"] for r in reviews}):
+        pos = [i for i, r in enumerate(reviews) if r["platform"] == platform and r["rating"] >= 4
+               and r["date"] and r["date_precision"] == "day"]
+        b = review_bursts([reviews[i] for i in pos], window_days)
+        if b and (best is None or (b["suspicious"], b["share"]) > (best["suspicious"], best["share"])):
+            best = b
+            start = date.fromisoformat(b["start"])
+            inside = set()
+            if b["suspicious"]:
+                inside = {i for i in pos if timedelta(0) <= reviews[i]["date"] - start < timedelta(days=window_days)}
+    return best, inside
+
+
+# What each warning sign means, in plain words. "strong" signs are the ones
+# counted in "X% of reviews show warning signs"; the others are context.
+TRUST_SIGNS = {
+    "copy": {"label": "Copy-paste reviews", "strong": True,
+             "explain": "Almost the same words as another review"},
+    "incentive": {"label": "Rewarded reviews", "strong": True,
+                  "explain": "Say they got the product free, cashback or a gift for the review, or were asked for 5 stars"},
+    "burst": {"label": "Sudden burst of 5★ reviews", "strong": True,
+              "explain": "Many 4-5★ reviews posted within a few days, far more than usual"},
+    "generic": {"label": "One-line praise", "strong": False,
+                "explain": "Very short 5★ reviews that say nothing about the product"},
+    "mismatch": {"label": "Stars don't match the words", "strong": False,
+                 "explain": "High stars with clearly negative words, or the other way round"},
+}
 
 
 def trust_signals(reviews: list[dict]) -> dict:
-    n = len(reviews)
+    """Warning signs in the reviews, each with the reviews that show it.
+
+    Never calls a single review "fake": it reports signs (copies, rewards,
+    bursts...) with the evidence, and lowers the score only when a sign is
+    common enough to matter. Uses the shop's normal review order: the extra
+    1-3 star reviews read on purpose would otherwise dilute every share."""
+    normal = [r for r in reviews if r.get("sample") != "critical"]
+    pool = normal if len(normal) >= MIN_REVIEWS else reviews
+    n = len(pool)
     if not n:
-        return {"score": None, "level": "unknown", "flags": [], "signals": {}}
+        return {"score": None, "level": "unknown", "flags": [], "signs": [], "signals": {},
+                "suspicious_share": None, "suspicious_count": 0, "checked": 0}
+
+    marks: dict[int, set[str]] = defaultdict(set)
+    for i, r in enumerate(pool):
+        if _generic(r):
+            marks[i].add("generic")
+        if incentivised(r["text"]):
+            marks[i].add("incentive")
+        if _mismatch(r):
+            marks[i].add("mismatch")
+    dup_pairs = near_duplicates(pool)
+    for a, b, _ in dup_pairs:
+        marks[a].add("copy")
+        marks[b].add("copy")
+    burst, in_burst = positive_burst(pool)
+    for i in in_burst:
+        marks[i].add("burst")
+
+    def idx(sig):
+        return [i for i in range(n) if sig in marks[i]]
+
+    count = {k: len(idx(k)) for k in TRUST_SIGNS}
+    share = {k: count[k] / n for k in TRUST_SIGNS}
     flags: list[dict] = []
     penalty = 0.0
 
-    generic = [r for r in reviews if _generic(r)]
-    g_share = len(generic) / n
-    if g_share >= 0.25:
-        p = min(25, (g_share - 0.2) * 60)
-        penalty += p
-        flags.append({"signal": "generic", "severity": "high" if g_share >= 0.45 else "medium",
-                      "text": f"{round(g_share * 100)}% are very short 5-star reviews like \"Good\" or \"Nice product\""})
-
-    dup_pairs = near_duplicates(reviews)
-    dup_ids = {i for a, b, _ in dup_pairs for i in (a, b)}
-    d_share = len(dup_ids) / n
-    if len(dup_ids) >= 3 and d_share >= 0.05:
-        penalty += min(25, d_share * 120)
-        ex = reviews[dup_pairs[0][0]]["text"]
-        flags.append({"signal": "duplicates", "severity": "high" if d_share >= 0.12 else "medium",
-                      "text": f"{len(dup_ids)} reviews are near copies of each other (e.g. \"{_quote(ex, 70)}\")"})
-
-    burst = review_bursts(reviews)
-    if burst and burst["suspicious"]:
+    if share["generic"] >= 0.25:
+        penalty += min(25, (share["generic"] - 0.2) * 60)
+        flags.append({"signal": "generic", "severity": "high" if share["generic"] >= 0.45 else "medium",
+                      "text": f"{round(share['generic'] * 100)}% are very short 5-star reviews like \"Good\" or \"Nice product\""})
+    if count["copy"] >= 3 and share["copy"] >= 0.05:
+        penalty += min(25, share["copy"] * 120)
+        ex = pool[dup_pairs[0][0]]["text"]
+        flags.append({"signal": "duplicates", "severity": "high" if share["copy"] >= 0.12 else "medium",
+                      "text": f"{count['copy']} reviews are near copies of each other (e.g. \"{_quote(ex, 70)}\")"})
+    if count["incentive"] >= 2 or (count["incentive"] and share["incentive"] >= 0.03):
+        penalty += min(25, 8 + share["incentive"] * 200)
+        flags.append({"signal": "incentive", "severity": "high" if share["incentive"] >= 0.05 else "medium",
+                      "text": f"{count['incentive']} review{'s say they were' if count['incentive'] > 1 else ' says it was'} "
+                              f"rewarded (free product, cashback or a request for 5 stars)"})
+    if count["burst"]:
         penalty += min(20, burst["share"] * 50)
         flags.append({"signal": "burst", "severity": "medium",
-                      "text": f"{burst['count']} reviews ({round(burst['share'] * 100)}%) were posted within {burst['window_days']} days around {burst['start']}"})
+                      "text": f"{count['burst']} 4-5★ reviews ({round(burst['share'] * 100)}% of them) were posted within "
+                              f"{burst['window_days']} days around {burst['start']}"})
 
-    ver = [r for r in reviews if r["verified"] is not None]
+    ver = [r for r in pool if r["verified"] is not None]
     unverified_share = None
     if len(ver) >= 10:
         unverified_share = sum(1 for r in ver if not r["verified"]) / len(ver)
@@ -404,13 +633,26 @@ def trust_signals(reviews: list[dict]) -> dict:
             flags.append({"signal": "unverified", "severity": "medium",
                           "text": f"{round(unverified_share * 100)}% are not marked as verified purchases"})
 
-    long_enough = [r for r in reviews if r["words"] >= 5 and r["rating"]]
-    mismatch = [r for r in long_enough if (r["rating"] >= 4 and r["compound"] <= -0.4) or (r["rating"] <= 2 and r["compound"] >= 0.5)]
-    m_share = len(mismatch) / len(long_enough) if long_enough else 0
+    mismatch = [pool[i] for i in idx("mismatch")]
+    long_enough = sum(1 for r in pool if r["words"] >= 5 and r["rating"])
+    m_share = len(mismatch) / long_enough if long_enough else 0
     if len(mismatch) >= 3 and m_share >= 0.08:
         penalty += min(15, m_share * 80)
         flags.append({"signal": "mismatch", "severity": "low",
                       "text": f"{len(mismatch)} reviews' stars don't match their words (e.g. {int(mismatch[0]['rating'])}★: \"{_quote(mismatch[0]['text'], 70)}\")"})
+
+    # Every sign that shows up, with its reviews, so the app can show the evidence.
+    signs = []
+    for k, spec in TRUST_SIGNS.items():
+        ids = idx(k)
+        if not ids or (k == "copy" and len(ids) < 2):
+            continue
+        ex = sorted((pool[i] for i in ids), key=lambda r: -r["words"])[:6]
+        signs.append({"signal": k, "label": spec["label"], "explain": spec["explain"], "strong": spec["strong"],
+                      "count": len(ids), "share": round(len(ids) / n, 3),
+                      "examples": [{"text": _quote(r["text"], 220), "rating": r["rating"], "platform": r["platform"]} for r in ex]})
+    signs.sort(key=lambda s: (not s["strong"], -s["count"]))
+    strong_ids = {i for i in range(n) if marks[i] & {k for k, v in TRUST_SIGNS.items() if v["strong"]}}
 
     score = max(0, round(100 - penalty))
     level = "high" if score >= 75 else "medium" if score >= 50 else "low"
@@ -418,9 +660,14 @@ def trust_signals(reviews: list[dict]) -> dict:
         "score": score,
         "level": level,
         "flags": flags,
+        "signs": signs,
+        "checked": n,
+        "suspicious_count": len(strong_ids),
+        "suspicious_share": round(len(strong_ids) / n, 3),
         "signals": {
-            "generic_share": round(g_share, 3),
-            "near_duplicate_share": round(d_share, 3),
+            "generic_share": round(share["generic"], 3),
+            "near_duplicate_share": round(share["copy"], 3),
+            "incentive_share": round(share["incentive"], 3),
             "burst": burst,
             "unverified_share": None if unverified_share is None else round(unverified_share, 3),
             "star_text_mismatch_share": round(m_share, 3),
@@ -759,6 +1006,7 @@ def analyze_reviews(payload: dict) -> dict:
     sources = payload.get("sources") or []
     reviews, stats = clean_reviews(sources, payload.get("collected_at"))
     from app.services import review_insights as ins  # imports helpers from this module
+    from app.services import review_qa as qa
     sampling = ins.star_weights(reviews, sources)
     category = ins.detect_category(product, reviews)
     details = ins.fine_aspects(reviews, category)
@@ -797,4 +1045,7 @@ def analyze_reviews(payload: dict) -> dict:
         "details": details if conf["level"] != "none" else [],
         "problems": probs if conf["level"] != "none" else [],
         "sampling": sampling,
+        # The reviews themselves (trimmed), so "Ask about this product" works
+        # later too, e.g. when the result is opened from history.
+        "corpus": qa.corpus_of(reviews),
     }

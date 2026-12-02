@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import SavedCheckDB, UserDB
+from app.models import SavedCheckDB, UserDB, WatchDB
 from app.schemas import AuthResponse, LoginRequest, SavedCheckIn, SavedCheckOut, SignupRequest, UserOut
 from app.services.auth_service import (
     clean_email,
@@ -71,8 +71,9 @@ def me(user: UserDB = Depends(current_user)):
 
 @router.delete("/auth/me")
 def delete_account(user: UserDB = Depends(current_user), db: Session = Depends(get_db)):
-    """Delete the account and every check saved with it."""
+    """Delete the account and every check and watched product saved with it."""
     db.query(SavedCheckDB).filter(SavedCheckDB.user_id == user.id).delete()
+    db.query(WatchDB).filter(WatchDB.user_id == user.id).delete()
     db.delete(user)
     db.commit()
     return {"deleted": True}
