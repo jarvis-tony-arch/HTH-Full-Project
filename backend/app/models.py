@@ -50,3 +50,36 @@ class SavedCheckDB(Base):
     demo = Column(Boolean, default=False)
     result = Column(JSON, nullable=False)
     checked_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+# ─── Prices seen on product pages (review analyser) ─────────────────────
+class PriceObservationDB(Base):
+    """One price shown on a shop page when someone checked the product with
+    HTH (or a watched product was re-checked). Builds HTH's own history."""
+    __tablename__ = "price_observations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_key = Column(String(120), index=True, nullable=False)   # e.g. "amazon:B09N3ZNHTY"
+    platform = Column(String(30), default="")
+    price = Column(Float, nullable=False)
+    source = Column(String(20), default="check")                    # check | listing | watch
+    observed_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+
+
+class WatchDB(Base):
+    """A product the user asked HTH to keep an eye on (price drops and new
+    complaints). Kept with the account so it follows them to a new phone."""
+    __tablename__ = "watches"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_watches_user_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    key = Column(String(120), nullable=False)          # e.g. "flipkart:ACCHGG7NBBMK5GGJ"
+    url = Column(String(1000), nullable=False)
+    title = Column(String(300), default="")
+    platform = Column(String(30), default="")
+    image = Column(String(1000), default="")
+    category = Column(String(30), default="general")
+    start_price = Column(Float, nullable=True)
+    baseline = Column(JSON, nullable=True)              # {problem key: share} when watching started
+    created_at = Column(DateTime, default=datetime.utcnow)

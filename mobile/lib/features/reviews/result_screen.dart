@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'analyse_screen.dart';
 import 'analysis_job.dart';
+import 'ask_card.dart';
+import 'share_card.dart';
 import 'shop_signin_screen.dart';
+import 'watch_ui.dart';
 import 'link_parser.dart';
+import 'price_card.dart';
 import 'rtheme.dart';
 import '../../design/glass.dart';
 import '../../design/tokens.dart';
@@ -32,6 +35,7 @@ class ResultScreen extends StatelessWidget {
     final cards = <Widget>[
       a(_Header(result: result, demo: demo)),
       if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),
+      if (PriceCard.shows(_m('price'))) a(PriceCard(price: _m('price'))),
       if (!noVerdict) ...[
         if (problems.isNotEmpty) a(_Problems(problems: problems)),
         a(_PhotoMeter(nas: _m('not_as_shown'))),
@@ -40,6 +44,7 @@ class ResultScreen extends StatelessWidget {
           details: ((result['details'] as List?) ?? const []).cast<Map>(),
           category: '${_m('category')['label'] ?? ''}',
         )),
+        if (AskCard.shows(result)) a(AskCard(result: result)),
         a(_Trust(trust: _m('trust'))),
         if (result['size_advice'] is Map && (result['size_advice'] as Map)['advice'] != null)
           a(_SizeCard(size: _m('size_advice'))),
@@ -54,10 +59,11 @@ class ResultScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Should you buy it?'),
         actions: [
+          if (!demo) WatchButton(result: result),
           IconButton(
             tooltip: 'Share result',
             icon: const Icon(Icons.ios_share_rounded),
-            onPressed: () => shareResult(result),
+            onPressed: () => showShareSheet(context, result),
           ),
         ],
       ),
@@ -67,20 +73,6 @@ class ResultScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> shareResult(Map<String, dynamic> r) async {
-  final p = (r['product'] as Map?) ?? const {};
-  final v = (r['verdict'] as Map?) ?? const {};
-  final nas = (r['not_as_shown'] as Map?) ?? const {};
-  final lines = [
-    'HTH review check: ${p['title'] ?? 'Product'}',
-    '${v['label']}: ${v['sentence']}',
-    for (final x in ((v['reasons'] as List?) ?? const []).take(4)) '• $x',
-    if (nas['share'] != null) '${((nas['share'] as num) * 100).round()}% of buyers say it isn\'t like the photo',
-    if ((p['url'] ?? '').toString().isNotEmpty) '${p['url']}',
-  ];
-  await SharePlus.instance.share(ShareParams(text: lines.join('\n')));
 }
 
 Future<void> _open(BuildContext context, String? url) async {
@@ -240,7 +232,7 @@ class _Header extends StatelessWidget {
               Text(
                 [
                   _platform(p['platform'] as String?),
-                  if (p['price'] != null) '₹${(p['price'] as num).round()}',
+                  if (p['price'] != null) rupees(p['price'] as num),
                 ].join(' · '),
                 style: const TextStyle(color: T.label, fontWeight: FontWeight.w600, fontSize: 13),
               ),
@@ -500,13 +492,22 @@ class _Trust extends StatelessWidget {
     final c = RC.of(context);
     final score = (trust['score'] as num?)?.toDouble();
     final level = trust['level'] as String? ?? 'unknown';
-    final flags = (trust['flags'] as List? ?? const []).cast<Map>();
+    final signs = (trust['signs'] as List? ?? const []).whereType<Map>().toList();
+    final checked = (trust['checked'] as num?)?.toInt() ?? 0;
+    final suspicious = (trust['suspicious_count'] as num?)?.toInt() ?? 0;
+    final share = (trust['suspicious_share'] as num?)?.toDouble() ?? 0;
     final text = switch (level) {
       'high' => 'Reviews look genuine',
       'medium' => 'Mostly genuine, with some warning signs',
       'low' => 'Be careful: many reviews look unreliable',
       _ => 'Not enough reviews to judge',
     };
+    final pct = share * 100;
+    final summary = checked == 0
+        ? null
+        : suspicious == 0
+            ? 'No copy-paste, rewarded or burst reviews among the $checked reviews checked.'
+            : '${pct > 0 && pct < 1 ? '<1' : pct.round()}% of reviews show warning signs ($suspicious of $checked).';
     return _CardBox(
       title: 'Can you trust these reviews?',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -518,24 +519,66 @@ class _Trust extends StatelessWidget {
           Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700))),
         ]),
         if (score != null) ...[const SizedBox(height: 10), FillBar(value: score / 100, color: c.accent)],
-        if (flags.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          for (final f in flags)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.flag_rounded, size: 18, color: f['severity'] == 'high' ? RC.bad : RC.caution),
-                const SizedBox(width: 8),
-                Expanded(child: Text('${f['text']}')),
-              ]),
+        if (summary != null) ...[const SizedBox(height: 10), Text(summary)],
+        if (signs.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (final s in signs)
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _showEvidence(context, '${s['label']}', '${s['explain']}',
+                  (s['examples'] as List? ?? const []).cast<Map>()),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(
+                  button: true,
+                  label: '${s['label']}: ${s['count']} reviews',
+                  excludeSemantics: true,
+                  child: Row(children: [
+                    Icon(s['strong'] == true ? Icons.flag_rounded : Icons.info_outline_rounded,
+                        size: 20, color: s['strong'] == true ? RC.caution : c.muted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${s['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('${s['explain']}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    Text('${s['count']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Icon(Icons.chevron_right_rounded, color: c.muted, size: 20),
+                  ]),
+                ),
+              ),
             ),
-        ] else if (score != null) ...[
-          const SizedBox(height: 10),
-          Text('No red flags: few copy-paste or one-word reviews, no sudden bursts.', style: TextStyle(color: c.muted)),
         ],
+        const SizedBox(height: 6),
+        Text("Signs, not proof: HTH never calls a single review fake. Tap a sign to read the reviews.",
+            style: TextStyle(color: c.muted, fontSize: 12.5)),
       ]),
     );
   }
+}
+
+/// The reviews behind one warning sign.
+void _showEvidence(BuildContext context, String title, String explain, List<Map> examples) {
+  final c = RC.of(context);
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(explain, style: TextStyle(color: c.muted)),
+        const SizedBox(height: 14),
+        for (final q in examples) _QuoteTile(q),
+        if (examples.isEmpty) Text('No reviews to show.', style: TextStyle(color: c.muted)),
+      ]),
+    ),
+  );
 }
 
 class _SizeCard extends StatelessWidget {
@@ -749,7 +792,7 @@ class _Footer extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('Note: $n', style: TextStyle(color: c.muted))),
       const SizedBox(height: 6),
       OutlinedButton.icon(
-        onPressed: () => shareResult(result),
+        onPressed: () => showShareSheet(context, result),
         icon: const Icon(Icons.ios_share_rounded),
         label: const Text('Share this result'),
         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),

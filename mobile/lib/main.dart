@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,8 @@ import 'features/reviews/settings_sheet.dart';
 import 'features/reviews/rtheme.dart';
 import 'design/background.dart';
 import 'features/account/account_store.dart';
+import 'features/reviews/watch_runner.dart';
+import 'features/reviews/watch_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,15 +32,22 @@ Future<void> main() async {
   // History first, so a signed-in account can sync into it.
   final history = HistoryStore();
   await history.load();
-  final account = AccountStore(history);
+  final watches = WatchStore();
+  await watches.load();
+  final account = AccountStore(history, watches);
   await account.load();
-  runApp(HTHApp(history: history, account: account));
+  await initWatching();
+  // Keep the daily check scheduled exactly while something is watched.
+  watches.addListener(() => scheduleWatchChecks(watches.items.isNotEmpty));
+  unawaited(scheduleWatchChecks(watches.items.isNotEmpty));
+  runApp(HTHApp(history: history, account: account, watches: watches));
 }
 
 class HTHApp extends StatelessWidget {
   final HistoryStore history;
   final AccountStore account;
-  const HTHApp({super.key, required this.history, required this.account});
+  final WatchStore watches;
+  const HTHApp({super.key, required this.history, required this.account, required this.watches});
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +59,7 @@ class HTHApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CasesStore()..load()),
         ChangeNotifierProvider.value(value: history),
         ChangeNotifierProvider.value(value: account),
+        ChangeNotifierProvider.value(value: watches),
         ChangeNotifierProvider(create: (_) => DemoSettings()..load()),
       ],
       child: ShareListener(child: MaterialApp(

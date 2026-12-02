@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import '../../design/tokens.dart';
 import 'rtheme.dart';
 import 'analyse_screen.dart';
+import 'watch_runner.dart';
+import 'watch_store.dart';
+import 'package:provider/provider.dart';
 
 /// App-wide navigator, so a share can open the analyser from anywhere.
 final appNavigatorKey = GlobalKey<NavigatorState>();
@@ -34,12 +37,32 @@ class _ShareListenerState extends State<ShareListener> with WidgetsBindingObserv
       if (call.method == 'shared') await _take();
     });
     _take();
+    // A tapped watch notification opens a fresh check of that product.
+    WatchNotifier.onOpen = openAnalyser;
+    WatchNotifier.launchUrl().then((url) {
+      if (url != null) openAnalyser(url);
+    });
+    _watchSoon();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Belt and braces: check for a waiting link whenever HTH comes back.
-    if (state == AppLifecycleState.resumed) _take();
+    if (state == AppLifecycleState.resumed) {
+      _take();
+      _watchSoon();
+    }
+  }
+
+  /// Android may hold background work back for a long time; if watched
+  /// products haven't been checked for a while, check them now (after the
+  /// app has settled, so it never slows down opening).
+  void _watchSoon() {
+    Future<void>.delayed(const Duration(seconds: 20), () {
+      if (!mounted) return;
+      final store = context.read<WatchStore?>();
+      if (store != null) checkWatchedIfStale(store);
+    });
   }
 
   Future<void> _take() async {

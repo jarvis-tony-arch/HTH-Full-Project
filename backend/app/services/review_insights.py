@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from app.services.review_analyzer import _quote, _sentence_polarity, sentences
+from app.services.review_analyzer import _quote, _sentence_polarity, about, sentences, topic_polarity
 
 # ─── 1. Star-bias correction ──────────────────────────────────────────
 W_MIN, W_MAX = 0.1, 10.0
@@ -142,7 +142,7 @@ FINE: dict[str, list[tuple[str, str, list[str]]]] = {
         ("battery", "Battery life", [r"battery", r"backup", r"playback", r"lasts? \d+ ?h", r"\d+ ?hours?"]),
         ("charging", "Charging", [r"charg\w*", r"type.?c"]),
         ("connect", "Bluetooth & connection", [r"bluetooth", r"connect\w*", r"pairing", r"paired", r"range", r"lag", r"latency", r"delay"]),
-        ("comfort", "Comfort & fit", [r"comfort\w*", r"ears?", r"fit(s|ting)?", r"pain", r"heavy", r"light ?weight", r"wear"]),
+        ("comfort", "Comfort & fit", [r"comfort\w*", r"(hurts?|pains?|paining|sore|fits?|stays?|falls? out of) (in |my |the )?ears?", r"fit(s|ting)?", r"pain", r"heavy", r"light ?weight", r"wear"]),
         ("anc", "Noise cancelling", [r"\banc\b", r"noise cancel\w*", r"enc\b"]),
         ("build", "Build quality", [r"build", r"plastic", r"material", r"wire", r"case", r"hinge", r"cheap feel\w*"]),
     ],
@@ -177,11 +177,13 @@ FINE: dict[str, list[tuple[str, str, list[str]]]] = {
         ("performance", "Performance", [r"performance", r"power\w*", r"motor", r"speed", r"works?", r"working", r"grind\w*", r"heats? (up )?(fast|quickly)"]),
         ("noise", "Noise", [r"noise", r"noisy", r"loud", r"sound"]),
         ("build", "Build quality", [r"build", r"plastic", r"material", r"body", r"jar", r"blade"]),
-        ("ease", "Ease of use", [r"easy", r"easily", r"simple", r"handy", r"clean(ing)?", r"use"]),
+        ("cleaning", "Cleaning", [r"clean\w*", r"wash(ing)?"]),
+        ("ease", "Ease of use", [r"easy", r"easily", r"simple", r"handy", r"use"]),
         ("safety", "Safety", [r"shock", r"burn\w*", r"smell", r"spark\w*", r"smoke"]),
     ],
     "clothing": [
-        ("fit", "Fit", [r"fit\w*", r"size", r"tight", r"loose", r"length", r"waist", r"chest", r"shoulder", r"sleeves?"]),
+        ("fit", "Fit", [r"fit\w*", r"size", r"tight", r"loose", r"length", r"waist", r"chest", r"shoulder", r"sleeves?",
+                         r"small", r"big", r"large", r"oversized"]),
         ("fabric", "Fabric feel", [r"fabric", r"material", r"cloth", r"cotton", r"soft", r"thin", r"thick", r"rough", r"see.?through", r"transparent", r"kapda"]),
         ("colour", "Colour", [r"colou?r", r"shade", r"rang"]),
         ("stitching", "Stitching", [r"stitch\w*", r"thread\w*", r"seams?"]),
@@ -191,7 +193,7 @@ FINE: dict[str, list[tuple[str, str, list[str]]]] = {
     ],
     "footwear": [
         ("comfort", "Comfort", [r"comfort\w*", r"cushion\w*", r"soft", r"pain", r"bite", r"light ?weight", r"heavy"]),
-        ("size", "Size & fit", [r"size", r"fit\w*", r"tight", r"loose", r"narrow", r"wide"]),
+        ("size", "Size & fit", [r"size", r"fit\w*", r"tight", r"loose", r"narrow", r"wide", r"small", r"big", r"large"]),
         ("sole", "Sole & grip", [r"sole", r"grip", r"slipp\w*", r"slip\b"]),
         ("durability", "Durability", [r"durab\w*", r"lasts?", r"tear", r"torn", r"broke\w*", r"glue", r"peel\w*", r"months?"]),
         ("looks", "Looks", [r"looks?", r"design", r"colou?r", r"style\w*"]),
@@ -201,7 +203,7 @@ FINE: dict[str, list[tuple[str, str, list[str]]]] = {
         ("results", "Results", [r"results?", r"effect\w*", r"works?", r"difference", r"glow\w*", r"acne", r"tan", r"dark spots?", r"hair ?fall", r"dandruff"]),
         ("skin", "Skin reaction", [r"rash\w*", r"allerg\w*", r"irritat\w*", r"break ?outs?", r"pimples?", r"itch\w*", r"burn\w*", r"sensitive"]),
         ("fragrance", "Fragrance", [r"smell\w*", r"fragrance", r"scent", r"perfume"]),
-        ("texture", "Texture", [r"texture", r"sticky", r"greasy", r"oily", r"consistency", r"light ?weight", r"absorb\w*"]),
+        ("texture", "Texture", [r"texture", r"sticky", r"greasy", r"oily(?! skin)", r"consistency", r"light ?weight", r"absorb\w*"]),
         ("quantity", "Quantity & value", [r"quantity", r"\bml\b", r"price", r"worth", r"value"]),
         ("packaging", "Packaging", [r"packag\w*", r"bottle", r"pump", r"leak\w*", r"seal\w*"]),
     ],
@@ -231,7 +233,7 @@ def fine_aspects(reviews: list[dict], category: str) -> list[dict]:
             if not hits:
                 continue
             mentioned += 1
-            score = sum(_sentence_polarity(s, r["rating"]) for s in hits)
+            score = sum(topic_polarity(s, rx, r["rating"]) for s in hits)
             if score == 0:
                 continue
             w = r.get("w", 1.0)
@@ -255,10 +257,11 @@ def fine_aspects(reviews: list[dict], category: str) -> list[dict]:
 
 
 def _sentence_quote(r: dict, rx: re.Pattern) -> str:
-    """The buyer's own sentence that matched (original words when possible)."""
+    """The buyer's own words that matched (original words when possible),
+    only the part of the sentence about the topic."""
     for s in sentences(r["text"]):
         if rx.search(s):
-            return s
+            return about(s, rx)
     for s in sentences(r["en"]):
         if rx.search(s):
             return s

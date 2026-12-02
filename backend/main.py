@@ -5,6 +5,7 @@ from app.routes.tickets import router as tickets_router
 from app.routes.resolve import router as resolve_router
 from app.routes.reviews import router as reviews_router
 from app.routes.auth import router as auth_router
+from app.routes.watch import router as watch_router
 from app.database import engine, Base
 
 # Create the database tables automatically on startup
@@ -28,6 +29,7 @@ app.include_router(tickets_router)
 app.include_router(resolve_router)
 app.include_router(reviews_router)
 app.include_router(auth_router)
+app.include_router(watch_router)
 
 @app.get("/health")
 async def health():

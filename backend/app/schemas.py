@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 
@@ -248,6 +248,34 @@ class AnalyzeReviewsResponse(BaseModel):
     details: List[Dict[str, Any]] = []
     problems: List[Dict[str, Any]] = []
     sampling: Optional[Dict[str, Any]] = None
+    price: Optional[Dict[str, Any]] = None
+    corpus: List[Dict[str, Any]] = []
+
+
+class AskReviewsRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=200)
+    corpus: List[Dict[str, Any]] = Field(default_factory=list, max_length=600)
+    category: str = "general"
+
+
+class AskReviewsResponse(BaseModel):
+    question: str
+    status: str            # answer | few | none | unclear
+    topic: str
+    headline: str
+    answer: str
+    mentions: int
+    total: int
+    positive_share: Optional[float] = None
+    positive: int = 0
+    negative: int = 0
+    neutral: int = 0
+    figures: Optional[Dict[str, Any]] = None
+    sizing: Optional[Dict[str, Any]] = None
+    quotes: Dict[str, Any]
+    note: str = ""
+    suggestions: List[str] = []
+    basis: str = ""
 
 
 # ─── Accounts ───────────────────────────────────────────────────────────
@@ -289,3 +317,27 @@ class SavedCheckOut(BaseModel):
     demo: bool
     checked_at: datetime
     result: Dict[str, Any]
+
+
+# ─── Watchlist ──────────────────────────────────────────────────────────
+class WatchIn(BaseModel):
+    key: str = Field(..., max_length=120)
+    url: str = Field(..., max_length=1000)
+    title: str = Field("", max_length=300)
+    platform: str = Field("", max_length=30)
+    image: str = Field("", max_length=1000)
+    category: str = Field("general", max_length=30)
+    start_price: Optional[float] = None
+    baseline: Dict[str, float] = {}
+
+
+class WatchOut(WatchIn):
+    created_at: datetime
+
+
+class WatchCheckRequest(BaseModel):
+    product: Dict[str, Any]
+    reviews: List[Dict[str, Any]] = Field(default_factory=list, max_length=200)
+    category: str = "general"
+    baseline: Dict[str, float] = {}
+    alert_price: Optional[float] = None
