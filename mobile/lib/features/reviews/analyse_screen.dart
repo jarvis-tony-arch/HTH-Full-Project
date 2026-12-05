@@ -9,6 +9,8 @@ import 'history_store.dart';
 import 'rtheme.dart';
 import 'analysis_job.dart';
 import 'background_checks.dart';
+import 'shop_orbit.dart';
+import 'verdict_hero.dart' show verdictRingHeroTag;
 import 'wait_view.dart';
 import 'watch_runner.dart';
 import 'collector.dart';
@@ -191,7 +193,21 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
         ),
       ),
       const SizedBox(height: T.s3),
-      Reveal(index: i++, child: Center(child: WaitRing(progress: info.progress, image: meta?.image ?? ''))),
+      Reveal(
+        index: i++,
+        child: LayoutBuilder(
+          builder: (context, box) => Center(
+            child: ShopOrbit(
+              width: box.maxWidth.clamp(260.0, 340.0),
+              shops: orbitShops(job),
+              // Reading is over: the orbit folds in, then the ring flies into
+              // the result's score ring.
+              collapse: job.stage == JobStage.analysing || job.stage == JobStage.done,
+              center: Hero(tag: verdictRingHeroTag, child: WaitRing(progress: info.progress, image: meta?.image ?? '')),
+            ),
+          ),
+        ),
+      ),
       const SizedBox(height: T.s3),
       Reveal(index: i++, child: ReviewCount(total: job.total)),
       const SizedBox(height: 10),
@@ -207,6 +223,8 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
               style: t.titleMedium?.copyWith(color: T.cream200, fontWeight: FontWeight.w600)),
         ),
       ),
+      const SizedBox(height: 12),
+      OrbitDoneRow(shops: orbitShops(job)),
       const SizedBox(height: T.s2),
       Reveal(index: i++, child: SnippetTicker(snippets: waitSnippets(job))),
       const SizedBox(height: T.s2),
