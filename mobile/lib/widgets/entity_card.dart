@@ -19,12 +19,12 @@ class EntityCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withValues(alpha: 0.06)
+            ? Color(0xFFFFF8EC).withValues(alpha: 0.06)
             : Colors.black.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(
           color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
+              ? Color(0xFFFFF8EC).withValues(alpha: 0.1)
               : Colors.black.withValues(alpha: 0.08),
         ),
       ),

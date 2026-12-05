@@ -8,7 +8,7 @@ class AppColors {
 
   // ─── Brand Colors ───────────────────────────────────────
   static const Color primaryNavy = Color(0xFF121B45);
-  static const Color primaryIndigo = Color(0xFF26325F);
+  static const Color primaryIndigo = Color(0x24FFFFFF);
   static const Color primaryBlue = Color(0xFFFF6B57);
   static const Color accentTeal = Color(0xFFFF6B57);
   static const Color accentCyan = Color(0xFFFF8A77);
@@ -36,19 +36,19 @@ class AppColors {
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0B1230), Color(0xFF121B45), Color(0xFF26325F)],
+    colors: [Color(0xFF0B1230), Color(0xFF121B45), Color(0x24FFFFFF)],
   );
 
   // ─── Urgency Colors ────────────────────────────────────
-  static const Color urgencyLow = Color(0xFF40C057);
-  static const Color urgencyMedium = Color(0xFFFCC419);
-  static const Color urgencyHigh = Color(0xFFFF922B);
-  static const Color urgencyCritical = Color(0xFFFF6B6B);
+  static const Color urgencyLow = Color(0xFF5ED39A);
+  static const Color urgencyMedium = Color(0xFFF5BE5B);
+  static const Color urgencyHigh = Color(0xFFFF8A77);
+  static const Color urgencyCritical = Color(0xFFFF7B8A);
 
-  static const Color urgencyLowBg = Color(0x1A40C057);
-  static const Color urgencyMediumBg = Color(0x1AFCC419);
-  static const Color urgencyHighBg = Color(0x1AFF922B);
-  static const Color urgencyCriticalBg = Color(0x1AFF6B6B);
+  static const Color urgencyLowBg = Color(0x1A5ED39A);
+  static const Color urgencyMediumBg = Color(0x1AF5BE5B);
+  static const Color urgencyHighBg = Color(0x1AFF8A77);
+  static const Color urgencyCriticalBg = Color(0x1AFF7B8A);
 
   static Color getUrgencyColor(String urgency) {
     switch (urgency.toUpperCase()) {
@@ -81,10 +81,10 @@ class AppColors {
   }
 
   // ─── Sentiment Colors ──────────────────────────────────
-  static const Color sentimentPositive = Color(0xFF51CF66);
-  static const Color sentimentNeutral = Color(0xFFADB5BD);
-  static const Color sentimentNegative = Color(0xFFFF922B);
-  static const Color sentimentFrustrated = Color(0xFFFF6B6B);
+  static const Color sentimentPositive = Color(0xFF5ED39A);
+  static const Color sentimentNeutral = Color(0xFFA9AFC4);
+  static const Color sentimentNegative = Color(0xFFFF8A77);
+  static const Color sentimentFrustrated = Color(0xFFFF7B8A);
 
   static Color getSentimentColor(String sentiment) {
     switch (sentiment.toUpperCase()) {
@@ -102,9 +102,9 @@ class AppColors {
   }
 
   // ─── Confidence Meter Colors ───────────────────────────
-  static const Color confidenceLow = Color(0xFFFF6B6B);
-  static const Color confidenceMid = Color(0xFFFCC419);
-  static const Color confidenceHigh = Color(0xFF51CF66);
+  static const Color confidenceLow = Color(0xFFFF7B8A);
+  static const Color confidenceMid = Color(0xFFF5BE5B);
+  static const Color confidenceHigh = Color(0xFF5ED39A);
 
   static Color getConfidenceColor(double confidence) {
     if (confidence < 0.5) return confidenceLow;
@@ -113,7 +113,7 @@ class AppColors {
   }
 
   // ─── Surface Colors (Light) ────────────────────────────
-  static const Color surfaceLight = Color(0xFFF8F9FA);
+  static const Color surfaceLight = Color(0xFFFFF8EC);
   static const Color surfaceWhite = Color(0xFFFFFFFF);
   static const Color surfaceCard = Color(0xFFFFFFFF);
   static const Color surfaceElevated = Color(0xFFF1F3F5);
@@ -121,37 +121,37 @@ class AppColors {
   static const Color dividerLight = Color(0xFFDEE2E6);
 
   // ─── Surface Colors (Dark) ─────────────────────────────
-  static const Color surfaceDark = Color(0xFF0D1B2A);
-  static const Color surfaceDarkCard = Color(0xFF152238);
-  static const Color surfaceDarkElevated = Color(0xFF1B2D45);
-  static const Color borderDark = Color(0xFF2A3F5F);
-  static const Color dividerDark = Color(0xFF1E3050);
+  static const Color surfaceDark = Color(0xFF0B1230);
+  static const Color surfaceDarkCard = Color(0x14FFFFFF);
+  static const Color surfaceDarkElevated = Color(0x24FFFFFF);
+  static const Color borderDark = Color(0x24FFFFFF);
+  static const Color dividerDark = Color(0x1FFFFFFF);
 
   // ─── Text Colors ───────────────────────────────────────
   static const Color textPrimaryLight = Color(0xFF212529);
   static const Color textSecondaryLight = Color(0xFF6C757D);
-  static const Color textTertiaryLight = Color(0xFFADB5BD);
+  static const Color textTertiaryLight = Color(0xFFA9AFC4);
 
-  static const Color textPrimaryDark = Color(0xFFF8F9FA);
-  static const Color textSecondaryDark = Color(0xFFADB5BD);
+  static const Color textPrimaryDark = Color(0xFFFFF8EC);
+  static const Color textSecondaryDark = Color(0xFFA9AFC4);
   static const Color textTertiaryDark = Color(0xFF6C757D);
 
   // ─── Status Colors ─────────────────────────────────────
-  static const Color success = Color(0xFF40C057);
-  static const Color warning = Color(0xFFFCC419);
-  static const Color error = Color(0xFFFF6B6B);
-  static const Color info = Color(0xFF339AF0);
+  static const Color success = Color(0xFF5ED39A);
+  static const Color warning = Color(0xFFF5BE5B);
+  static const Color error = Color(0xFFFF7B8A);
+  static const Color info = Color(0xFF9DB7E0);
 
   // ─── Department Colors ─────────────────────────────────
   static const Map<String, Color> departmentColors = {
     'billing': Color(0xFF845EF7),
     'payments': Color(0xFF845EF7),
-    'technical': Color(0xFF339AF0),
-    'logistics': Color(0xFFFF922B),
-    'shipping': Color(0xFFFF922B),
+    'technical': Color(0xFF9DB7E0),
+    'logistics': Color(0xFFFF8A77),
+    'shipping': Color(0xFFFF8A77),
     'account': Color(0xFF20C997),
-    'general': Color(0xFFADB5BD),
-    'security': Color(0xFFFF6B6B),
+    'general': Color(0xFFA9AFC4),
+    'security': Color(0xFFFF7B8A),
     'product': Color(0xFF5C7CFA),
     'refund': Color(0xFFF06595),
   };
@@ -162,10 +162,10 @@ class AppColors {
   }
 
   // ─── XAI Highlight Colors ─────────────────────────────
-  static const Color xaiLowImportance = Color(0x333B5BDB);
-  static const Color xaiMedImportance = Color(0x663B5BDB);
-  static const Color xaiHighImportance = Color(0xCC3B5BDB);
-  static const Color xaiMaxImportance = Color(0xFF3B5BDB);
+  static const Color xaiLowImportance = Color(0x33FF6B57);
+  static const Color xaiMedImportance = Color(0x66FF6B57);
+  static const Color xaiHighImportance = Color(0xCCFF6B57);
+  static const Color xaiMaxImportance = Color(0xFFFF6B57);
 
   static Color getImportanceColor(double score) {
     // score 0.0 → 1.0

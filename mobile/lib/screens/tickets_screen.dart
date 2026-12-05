@@ -51,14 +51,14 @@ class _TicketsScreenState extends State<TicketsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('My Tickets',
-                      style: GoogleFonts.inter(
-                          color: Colors.white,
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFFFF8EC),
                           fontSize: 26,
                           fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text('${all.length} total · ${list.length} shown',
-                      style: GoogleFonts.inter(
-                          color: Colors.white38, fontSize: 13)),
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xB3E9DEC8), fontSize: 13)),
                 ],
               ),
             ),
@@ -88,8 +88,8 @@ class _TicketsScreenState extends State<TicketsScreen> {
                     ),
                     child: Text(
                       f,
-                      style: GoogleFonts.inter(
-                        color: active ? Colors.white : Colors.white54,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: active ? Color(0xFFFFF8EC) : Color(0xFFE9DEC8),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -148,8 +148,8 @@ class _TicketsScreenState extends State<TicketsScreen> {
             const SizedBox(height: 18),
             Text(
               noTicketsAtAll ? 'No tickets yet' : 'Nothing in this filter',
-              style: GoogleFonts.inter(
-                  color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                  color: Color(0xFFFFF8EC),
                   fontSize: 16,
                   fontWeight: FontWeight.w700),
             ),
@@ -159,7 +159,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
                   ? 'Describe a problem on the Home tab and create a ticket.'
                   : 'Try a different filter.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(color: Colors.white38, fontSize: 13),
+              style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 13),
             ),
           ],
         ),
@@ -221,8 +221,8 @@ class TicketCard extends StatelessWidget {
                           ticket.aiTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                              color: Colors.white,
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFFFF8EC),
                               fontSize: 14,
                               fontWeight: FontWeight.w700),
                         ),
@@ -237,7 +237,7 @@ class TicketCard extends StatelessWidget {
                         ),
                         child: Text(
                           ticket.urgency,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                               color: uc,
                               fontSize: 10,
                               fontWeight: FontWeight.w700),
@@ -250,8 +250,8 @@ class TicketCard extends StatelessWidget {
                     ticket.aiSummary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                        color: Colors.white38, fontSize: 12, height: 1.4),
+                    style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xB3E9DEC8), fontSize: 12, height: 1.4),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -269,7 +269,7 @@ class TicketCard extends StatelessWidget {
                         ),
                         child: Text(
                           prettyStatus(ticket.status),
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                               color: sc,
                               fontSize: 10,
                               fontWeight: FontWeight.w600),
@@ -285,13 +285,13 @@ class TicketCard extends StatelessWidget {
                           ),
                           child: Text(
                             d,
-                            style: GoogleFonts.inter(
-                                color: Colors.white60, fontSize: 10),
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Color(0xFFE9DEC8), fontSize: 10),
                           ),
                         ),
                       Text(
                         timeAgo(ticket.createdAt),
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                             color: Colors.white24, fontSize: 11),
                       ),
                     ],

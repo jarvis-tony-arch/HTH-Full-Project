@@ -1,14 +1,21 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'motion_gate.dart';
 import 'tokens.dart';
 
 /// Navy canvas with a drifting coral glow seen through fluted (reeded) glass,
 /// plus faint film grain. Only the glow moves, and only by transform; the
 /// stripes and grain are painted once and cached.
+///
+/// The glow takes 24 s to cross its path, so it is moved 12 times a second,
+/// not 60: it looks the same, and the glass blur on top (which must redraw
+/// whenever what's behind it moves) costs a fifth as much. It holds still
+/// while a screen transition runs (see [MotionGate]).
 class AnimatedBackground extends StatefulWidget {
   final Widget? child;
   final bool animate;
@@ -18,11 +25,13 @@ class AnimatedBackground extends StatefulWidget {
   State<AnimatedBackground> createState() => _AnimatedBackgroundState();
 }
 
-class _AnimatedBackgroundState extends State<AnimatedBackground> with SingleTickerProviderStateMixin {
+class _AnimatedBackgroundState extends State<AnimatedBackground> {
   // All backgrounds share one clock, so a second copy (e.g. a cover over web
   // pages) shows the glow in exactly the same place: no jump.
   static final _clock = Stopwatch()..start();
-  late final AnimationController _drift = AnimationController(vsync: this, duration: T.ambient);
+  static const _step = Duration(milliseconds: 83); // ~12 updates a second
+  final _tick = ValueNotifier<int>(0);
+  Timer? _timer;
 
   /// 0 → 1 → 0 over two ambient periods, eased.
   double get _phase {
@@ -34,15 +43,21 @@ class _AnimatedBackgroundState extends State<AnimatedBackground> with SingleTick
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (widget.animate && !T.reduceMotion(context)) {
-      if (!_drift.isAnimating) _drift.repeat(); // only ticks; the position comes from the shared clock
+      // Only ticks; the position comes from the shared clock, so a paused
+      // glow picks up exactly where the clock says, with no jump.
+      _timer ??= Timer.periodic(_step, (_) {
+        if (MotionGate.busy.value == 0) _tick.value++;
+      });
     } else {
-      _drift.stop();
+      _timer?.cancel();
+      _timer = null;
     }
   }
 
   @override
   void dispose() {
-    _drift.dispose();
+    _timer?.cancel();
+    _tick.dispose();
     super.dispose();
   }
 
@@ -79,7 +94,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground> with SingleTick
           ),
         );
         return AnimatedBuilder(
-          animation: _drift,
+          animation: _tick,
           child: blob,
           builder: (_, child) {
             final t = _phase;
@@ -178,10 +193,9 @@ class _GrainState extends State<_Grain> {
   Widget build(BuildContext context) {
     final tile = _tile;
     if (tile == null) return const SizedBox.expand();
-    return Opacity(
-      opacity: 0.045,
-      child: CustomPaint(painter: _TilePainter(tile), size: Size.infinite),
-    );
+    // The 4.5% strength is in the paint itself: an Opacity widget here would
+    // make a full-screen off-screen layer on every frame.
+    return CustomPaint(painter: _TilePainter(tile), size: Size.infinite);
   }
 }
 
@@ -192,6 +206,7 @@ class _TilePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..blendMode = BlendMode.overlay
+      ..color = const Color.fromRGBO(0, 0, 0, 0.045)
       ..shader = ImageShader(tile, TileMode.repeated, TileMode.repeated, Matrix4.identity().storage);
     canvas.drawRect(Offset.zero & size, paint);
   }

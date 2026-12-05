@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
+import '../../design/motion_gate.dart';
 import '../../screens/splash_screen.dart' show openTriageMode;
 import 'cases_screen.dart';
 import 'cases_store.dart';
@@ -120,11 +121,11 @@ class _ResolveHomeScreenState extends State<ResolveHomeScreen> {
             ],
             if (!widget.embedded) const SizedBox(height: 40),
             if (!widget.embedded) Center(
-              child: TextButton(
-                onPressed: () => openTriageMode(context),
+              child: Builder(builder: (b) => TextButton(
+                onPressed: () => openTriageMode(context, origin: globalCenterOf(b)),
                 style: TextButton.styleFrom(foregroundColor: AppColors.muted),
                 child: const Text('For support teams: open Company triage mode'),
-              ),
+              )),
             ),
           ],
         ),

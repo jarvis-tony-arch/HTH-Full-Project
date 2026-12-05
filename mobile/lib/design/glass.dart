@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+import 'motion_gate.dart';
 import 'tokens.dart';
 
 /// Shrinks to 0.97 while pressed (micro-interaction, 180ms).
@@ -79,7 +80,7 @@ class GlassCard extends StatelessWidget {
     if (blur) {
       body = ClipRRect(
         borderRadius: shape,
-        child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: body),
+        child: GlassBlur(child: body),
       );
     }
     body = DecoratedBox(decoration: BoxDecoration(borderRadius: shape, boxShadow: T.shadow), child: body);
@@ -215,6 +216,23 @@ class SectionTitle extends StatelessWidget {
 }
 
 /// One destination in the floating bottom bar.
+/// The frosted-glass blur, except while a screen transition runs: blurring
+/// what's behind a moving screen is the most expensive thing on a frame, and
+/// for those few hundred milliseconds the tinted glass alone looks the same.
+class GlassBlur extends StatelessWidget {
+  final Widget child;
+  final double sigma;
+  const GlassBlur({super.key, required this.child, this.sigma = 20});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: MotionGate.busy,
+        child: child,
+        builder: (_, busy, child) => busy > 0
+            ? child!
+            : BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child),
+      );
+}
+
 class NavItem {
   final IconData icon;
   final String label;
@@ -227,15 +245,16 @@ class NavPill extends StatelessWidget {
   final List<NavItem> items;
   final int index;
   final ValueChanged<int> onSelect;
-  const NavPill({super.key, required this.items, required this.index, required this.onSelect});
+  /// Icon above a smaller label, for 4+ items on a phone-width bar.
+  final bool compact;
+  const NavPill({super.key, required this.items, required this.index, required this.onSelect, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final reduce = T.reduceMotion(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(T.rPill),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: GlassBlur(
         child: Container(
           height: 64,
           padding: const EdgeInsets.all(6),
@@ -270,17 +289,20 @@ class NavPill extends StatelessWidget {
                         borderRadius: BorderRadius.circular(T.rPill),
                         onTap: () => onSelect(i),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(items[i].icon, size: 20, color: i == index ? T.cream50 : T.label),
-                            const SizedBox(width: 6),
+                          Flex(direction: compact ? Axis.vertical : Axis.horizontal, mainAxisSize: MainAxisSize.min, children: [
+                            Icon(items[i].icon, size: compact ? 19 : 20, color: i == index ? T.cream50 : T.label),
+                            SizedBox(width: compact ? 0 : 6, height: compact ? 2 : 0),
                             Text(items[i].label,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
                                 style: TextStyle(
                                   color: i == index ? T.cream50 : T.label,
-                                  fontSize: 13,
+                                  fontSize: compact ? 11 : 13,
                                   fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
                                 )),
                           ]),
-                          const SizedBox(height: 4),
+                          SizedBox(height: compact ? 2 : 4),
                           AnimatedOpacity(
                             opacity: i == index ? 1 : 0,
                             duration: T.micro,
