@@ -118,6 +118,21 @@
       for (var s = 1; s <= 5; s++) { var c = parseInt(hp[st.histogram.count_key.replace('{n}', s)], 10) || 0; counts[s] = c; tot += c; }
       if (tot > 0) { out.histogram = {}; for (var s2 = 1; s2 <= 5; s2++) out.histogram[s2] = Math.round(counts[s2] / tot * 1000) / 1000; }
     }
+    // The shop's own buyer survey ("How was the fit?" Perfect 70%, Tight 23%).
+    var sv = st.survey, qs = sv && statePath(sv.path, g);
+    if (qs && qs.length) {
+      var survey = [];
+      qs.forEach(function (q) {
+        var answers = (q[sv.answers] || []).map(function (a) {
+          return { text: clean(String(a[sv.text] || '')), share: (parseFloat(String(a[sv.share]).replace(/[^0-9.]/g, '')) || 0) / 100 };
+        }).filter(function (a) { return a.text; });
+        if (q[sv.question] && answers.length) survey.push({ question: clean(String(q[sv.question])), answers: answers });
+      });
+      if (survey.length) {
+        out.survey = survey;
+        out.survey_count = parseInt(String(statePath(sv.count, g) || ''), 10) || null;
+      }
+    }
   }
   function stateReviews(cfg) {
     var st = cfg.state, f = st.reviews.fields, list = statePath(st.reviews.list, { global: st.global }) || [];

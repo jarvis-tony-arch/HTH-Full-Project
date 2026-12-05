@@ -26,6 +26,8 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final verdict = _m('verdict');
     final noVerdict = verdict['score'] == null;
+    final ratingsOnly = verdict['basis'] == 'ratings';
+    final survey = ((result['survey'] as List?) ?? const []).whereType<Map>().toList();
     final problems = ((result['problems'] as List?) ?? const <Object>[]).whereType<Map>().toList();
     var i = 0;
     Widget a(Widget w) {
@@ -38,18 +40,23 @@ class ResultScreen extends StatelessWidget {
       if (PriceCard.shows(_m('price'))) a(PriceCard(price: _m('price'))),
       if (!noVerdict) ...[
         if (problems.isNotEmpty) a(_Problems(problems: problems)),
-        a(_PhotoMeter(nas: _m('not_as_shown'))),
-        a(_Aspects(
-          aspects: _m('aspects'),
-          details: ((result['details'] as List?) ?? const []).cast<Map>(),
-          category: '${_m('category')['label'] ?? ''}',
-        )),
+        // A verdict from star ratings (few written reviews, e.g. AJIO) has
+        // nothing to say about photos, details, trust or trends.
+        if (!ratingsOnly) ...[
+          a(_PhotoMeter(nas: _m('not_as_shown'))),
+          a(_Aspects(
+            aspects: _m('aspects'),
+            details: ((result['details'] as List?) ?? const []).cast<Map>(),
+            category: '${_m('category')['label'] ?? ''}',
+          )),
+        ],
         if (AskCard.shows(result)) a(AskCard(result: result)),
-        a(_Trust(trust: _m('trust'))),
+        if (!ratingsOnly) a(_Trust(trust: _m('trust'))),
         if (result['size_advice'] is Map && (result['size_advice'] as Map)['advice'] != null)
           a(_SizeCard(size: _m('size_advice'))),
-        a(_Trend(trend: _m('trend'))),
+        if (!ratingsOnly) a(_Trend(trend: _m('trend'))),
       ],
+      if (survey.isNotEmpty) a(SurveyCard(survey: survey)),
       a(_Platforms(xp: _m('cross_platform'))),
       a(_Independent(ind: (_m('cross_platform')['independent'] as Map?)?.cast<String, dynamic>() ?? const {})),
       if (!noVerdict) a(_Why(verdict: verdict, quotes: (result['quotes'] as List? ?? const []).cast<Map>())),
@@ -204,7 +211,11 @@ class _Header extends StatelessWidget {
           style: t.titleLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.4, color: T.cream50)),
       const SizedBox(height: 10),
       Text(
-        'Based on $n reviews from ${per.keys.map((k) => _platform(k as String)).join(', ')}. ${conf['text'] ?? ''}',
+        // A ratings-based verdict explains its own basis ("Only 5 written
+        // reviews, so this verdict comes from the star ratings of 119 buyers").
+        conf['basis'] == 'ratings' || per.isEmpty
+            ? '${conf['text'] ?? ''}'
+            : 'Based on $n reviews from ${per.keys.map((k) => _platform(k as String)).join(', ')}. ${conf['text'] ?? ''}',
         style: t.bodyMedium,
       ),
       const SizedBox(height: T.s3),
@@ -592,7 +603,10 @@ class _SizeCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${size['advice']}', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 6),
-        Text('${size['small']} say small · ${size['true_to_size']} say true to size · ${size['large']} say large',
+        Text(
+            size['detail'] != null
+                ? '${size['detail']}'
+                : '${size['small']} say small · ${size['true_to_size']} say true to size · ${size['large']} say large',
             style: TextStyle(color: c.muted)),
         if (size['shop_summary'] != null) ...[
           const SizedBox(height: 6),
@@ -803,5 +817,50 @@ class _Footer extends StatelessWidget {
         style: TextStyle(color: c.muted, fontSize: 12.5),
       ),
     ]);
+  }
+}
+
+/// The shop's own buyer survey (AJIO asks "How was the fit / quality?").
+class SurveyCard extends StatelessWidget {
+  final List<Map> survey;
+  const SurveyCard({super.key, required this.survey});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RC.of(context);
+    final first = survey.first;
+    final count = first['count'];
+    return _CardBox(
+      title: '${first['shop'] ?? 'Shop'} buyer survey',
+      subtitle: count == null ? 'Answers from buyers after delivery' : '$count buyers answered after delivery',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final q in survey) ...[
+          Text('${q['question']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final a in ((q['answers'] as List?) ?? const []).whereType<Map>())
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Semantics(
+                label: '${a['text']}: ${(((a['share'] as num?) ?? 0) * 100).round()} percent',
+                excludeSemantics: true,
+                child: Row(children: [
+                  SizedBox(width: 96, child: Text('${a['text']}', style: TextStyle(color: c.muted))),
+                  Expanded(child: FillBar(value: ((a['share'] as num?) ?? 0).toDouble(), color: c.accent)),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 40,
+                    child: Text('${(((a['share'] as num?) ?? 0) * 100).round()}%',
+                        textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 10),
+        ],
+        if (survey.any((q) => q['counts'] == false))
+          Text('Few buyers answered, so this survey is shown but not used in the verdict.',
+              style: TextStyle(color: c.muted, fontSize: 12.5)),
+      ]),
+    );
   }
 }

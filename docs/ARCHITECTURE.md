@@ -65,6 +65,7 @@ The original `/analyze`, `/tickets`, `/resolve` and `/sections` endpoints are un
 | Opinion per topic | Clause-level ("Bass is good, mic is bad"), complaint words with negation ("no heating" is praise), complaint phrases ("don't waste your money", "could've been better", "price is high"), resolved problems ("reduced my acne"), VADER, stars as tie-break. One function for aspects, details and questions, so they agree | `opinion_polarity`, `topic_polarity` |
 | Ask about this product | Topic detection (product-type details, usage contexts like gym/gaming, faults, broad aspects, other words with stemming; Hinglish normalised), retrieval of matching sentences (all topics in one review), stance per review, star-balanced share, numbers buyers give ("6-8 hours"), sizing counts; under 5 opinions: no verdict, just the reviews; nothing found: says so and suggests topics | `review_qa.answer` |
 | Price check | One price per product per day (IST), judgement only after 3 days spread over 7+, median "usual" price, lowest within 1%, below usual -5%, above usual +8%, steady within 2%, misread guard (4× off the usual) | `price_service.insight` |
+| Ratings-based verdict and shop survey | Under 15 written reviews but 50+ star ratings with the star split: score from the shop's stars only, survey quality ("bad / very bad" beyond the 1-2★ share, so unhappy buyers aren't counted twice), never "Good buy" below 1,000 ratings; fit advice from the survey; photo, trust and trend sections hidden (5 reviews say nothing about them) | `shop_survey.py` |
 | Watch alerts | Price drop ≥5% from the last price the user was told about; a serious fault in ≥2 new reviews and ≥2× the share when watching started (and ≥10%) | `watch_service` |
 | Trend | Last 60 days vs older: average stars and per-aspect negative share | `trend` |
 | Product matching | Brand match + look-alike brand detection (SequenceMatcher), model-code normalisation ("Airdopes141" = "Airdopes 141"), generation/series conflicts, spec agreement (GB, W, mAh…), TF-IDF char 3-5-gram cosine + token overlap | `product_matcher.py` |
@@ -108,7 +109,7 @@ The labels for the two rows above were made by Claude Code (the AI assistant tha
 ## Known limits
 
 - Amazon's full review pages need sign-in; without it only the ~8 product-page reviews are available.
-- AJIO product pages carry only a few reviews (2 on the test shirt), so AJIO checks rarely reach a verdict on their own.
+- AJIO: most buyers rate instead of writing (a shirt: 119 ratings, 24 survey answers, 5 written reviews; AJIO's website shows no more written reviews than its page data holds). HTH reads all of them plus AJIO's buyer survey (fit, quality) and gives a **ratings-based verdict** that says so ("Only 5 written reviews, so this verdict comes from the star ratings of 119 buyers and the shop's buyer survey"). Below 50 ratings it still says there isn't enough to judge.
 - Price history starts empty: HTH judges prices only from what it has seen itself (checks and watched products), so new products show "Price tracking has started".
 - Android may delay background work (battery saver, some phone brands); HTH also checks watched products when it is opened.
 - AJIO, Nykaa and Croma: listings are matched and their rating/price shown, but their reviews aren't read yet. Reliance Digital search is disabled (selectors couldn't be verified).

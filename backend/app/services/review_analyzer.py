@@ -26,6 +26,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
+from app.services import shop_survey as ss
 from app.services.nlp_service import is_hinglish, normalize_hinglish
 
 MIN_REVIEWS = 15
@@ -576,9 +577,9 @@ def trust_signals(reviews: list[dict]) -> dict:
     normal = [r for r in reviews if r.get("sample") != "critical"]
     pool = normal if len(normal) >= MIN_REVIEWS else reviews
     n = len(pool)
-    if not n:
+    if n < MIN_REVIEWS:
         return {"score": None, "level": "unknown", "flags": [], "signs": [], "signals": {},
-                "suspicious_share": None, "suspicious_count": 0, "checked": 0}
+                "suspicious_share": None, "suspicious_count": 0, "checked": n}
 
     marks: dict[int, set[str]] = defaultdict(set)
     for i, r in enumerate(pool):
@@ -924,7 +925,7 @@ def star_basis(reviews: list[dict], sources: list[dict]) -> dict:
 
 
 def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: dict, xp: dict, conf: dict,
-            stars: dict | None = None, probs: list[dict] | None = None) -> dict:
+            stars: dict | None = None, probs: list[dict] | None = None, survey: list[dict] | None = None) -> dict:
     n = len(reviews)
     if conf["level"] == "none":
         return {"label": "Not enough reviews", "color": "grey", "score": None,
@@ -974,6 +975,10 @@ def verdict(reviews: list[dict], aspects: dict, nas: dict, trust: dict, trnd: di
             score -= min(8, p["share"] * 50)
             reasons.append(f"{pct}% of buyers report: {p['label'].lower()}")
 
+    delta, why = ss.survey_reasons(survey or [], low_share)
+    score += delta
+    reasons += why
+
     if trnd.get("status") == "worse":
         score -= 8
         reasons.append(trnd["aspects"][0]["text"] if trnd.get("aspects") else "Recent reviews are worse than older ones")
@@ -1021,9 +1026,28 @@ def analyze_reviews(payload: dict) -> dict:
     trnd = trend(reviews, stats["collected_on"])
     xp = cross_platform(reviews, sources, payload.get("listings") or [], payload.get("opinions"), product, nas_by_platform)
     n_sources = len({r["platform"] for r in reviews})
-    conf = confidence(len(reviews), n_sources, trust, aspects, [r["rating"] for r in reviews if r["rating"]])
     stars = star_basis(reviews, sources)
-    v = verdict(reviews, aspects, nas, trust, trnd, xp, conf, stars, probs)
+    survey = ss.buyer_survey(sources)
+    # Too few written reviews AND too few star ratings: say both.
+    rated = sum(int((s.get("meta") or {}).get("rating_count") or 0) for s in sources)
+    conf_none_text = None
+    if len(reviews) < MIN_REVIEWS and 0 < rated < ss.MIN_RATINGS:
+        conf_none_text = (f"{ss.written(len(reviews))} and {rated} star rating{'s' if rated != 1 else ''}, which "
+                          "isn't enough to judge this product.")
+    if ss.ratings_only(len(reviews), stars, MIN_REVIEWS):
+        # Few written reviews but many star ratings (common on AJIO): judge by
+        # the stars and the shop's survey, and say so.
+        conf = ss.ratings_confidence(len(reviews), stars, survey)
+        v = ss.ratings_verdict(stars, survey, conf, len(reviews))
+    else:
+        conf = confidence(len(reviews), n_sources, trust, aspects, [r["rating"] for r in reviews if r["rating"]])
+        if conf["level"] == "none" and conf_none_text:
+            conf = {**conf, "text": conf_none_text}
+        v = verdict(reviews, aspects, nas, trust, trnd, xp, conf, stars, probs, survey)
+    size = size_advice(reviews, product)
+    fit = ss.fit_advice(survey)
+    if fit and (size is None or size.get("advice") is None):
+        size = {**fit, "shop_summary": (size or {}).get("shop_summary")}
     notes = [s.get("note") for s in sources if s.get("note")]
     return {
         "product": {"title": product.get("title", ""), "brand": product.get("brand", ""),
@@ -1039,7 +1063,8 @@ def analyze_reviews(payload: dict) -> dict:
         "trust": trust,
         "trend": trnd,
         "cross_platform": xp,
-        "size_advice": size_advice(reviews, product),
+        "size_advice": size,
+        "survey": survey,
         "quotes": pick_quotes(reviews) if conf["level"] != "none" else [],
         "category": {"key": category, "label": ins.CATEGORY_LABELS[category]},
         "details": details if conf["level"] != "none" else [],

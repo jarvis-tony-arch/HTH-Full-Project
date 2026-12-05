@@ -81,6 +81,10 @@ class ProductMeta {
   final Map<String, String> specs;
   final String fitSummary;
 
+  /// The shop's buyer survey, as read: [{question, answers: [{text, share}]}].
+  final List<Map<String, dynamic>> survey;
+  final int? surveyCount;
+
   const ProductMeta({
     required this.platform,
     required this.productId,
@@ -96,7 +100,12 @@ class ProductMeta {
     this.histogram = const {},
     this.specs = const {},
     this.fitSummary = '',
+    this.survey = const [],
+    this.surveyCount,
   });
+
+  static List<Map<String, dynamic>> _survey(Object? x) =>
+      [for (final q in (x is List ? x : const [])) if (q is Map) q.cast<String, dynamic>()];
 
   factory ProductMeta.fromPage(ProductLink link, Map<String, dynamic> j) => ProductMeta(
         platform: link.platform.name,
@@ -113,6 +122,8 @@ class ProductMeta {
         histogram: ((j['histogram'] ?? {}) as Map).map((k, v) => MapEntry('$k', (v as num).toDouble())),
         specs: ((j['specs'] ?? {}) as Map).map((k, v) => MapEntry('$k', '$v')),
         fitSummary: (j['fit_summary'] ?? '') as String,
+        survey: _survey(j['survey']),
+        surveyCount: (j['survey_count'] as num?)?.toInt(),
       );
 
   factory ProductMeta.fromJson(Map<String, dynamic> j) => ProductMeta(
@@ -130,6 +141,8 @@ class ProductMeta {
         histogram: ((j['histogram'] ?? {}) as Map).map((k, v) => MapEntry('$k', (v as num).toDouble())),
         specs: ((j['specs'] ?? {}) as Map).map((k, v) => MapEntry('$k', '$v')),
         fitSummary: (j['fit_summary'] ?? '') as String,
+        survey: _survey(j['survey']),
+        surveyCount: (j['survey_count'] as num?)?.toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -147,6 +160,8 @@ class ProductMeta {
         'histogram': histogram,
         'specs': specs,
         'fit_summary': fitSummary,
+        if (survey.isNotEmpty) 'survey': survey,
+        if (surveyCount != null) 'survey_count': surveyCount,
       };
 }
 
