@@ -158,7 +158,7 @@ class _TopBar extends StatelessWidget {
               showSettingsSheet(context);
             }),
             Builder(
-              builder: (row) => _MenuRow(Icons.business_center_outlined, 'Company triage mode', 'For support teams', () {
+              builder: (row) => _MenuRow(Icons.business_center_rounded, 'Company triage mode', 'For support teams', () {
                 // The reveal grows from this row; the sheet slides away under it.
                 final origin = globalCenterOf(row);
                 Navigator.pop(sheet);
@@ -226,7 +226,7 @@ class _RoundButton extends StatelessWidget {
                   child: letter != null
                       ? Center(
                           child: Text(letter!,
-                              style: TextStyle(color: cream ? T.navy950 : T.cream50, fontSize: 19, fontWeight: FontWeight.w700)),
+                              style: TextStyle(color: cream ? T.navy950 : T.cream50, fontSize: 20, fontWeight: FontWeight.w700)),
                         )
                       : Icon(icon, size: 21, color: cream ? T.navy950 : T.cream50),
                 ),

@@ -198,7 +198,7 @@ class _SnippetTickerState extends State<SnippetTicker> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: T.cream200, fontSize: 14, height: 1.35, fontStyle: FontStyle.italic)),
+                style: const TextStyle(color: T.cream200, fontSize: 15, height: 1.35, fontStyle: FontStyle.italic)),
             const SizedBox(height: 4),
             Text('$stars${Platform.byName(r.platform)?.label ?? r.platform}',
                 style: const TextStyle(color: T.label, fontSize: 12, fontWeight: FontWeight.w600)),

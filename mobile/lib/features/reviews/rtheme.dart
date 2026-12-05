@@ -64,7 +64,7 @@ ThemeData glassTheme() {
   final f = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(bodyColor: T.cream200, displayColor: T.cream50);
   TextStyle? head(TextStyle? s, double size, [FontWeight w = FontWeight.w500, double h = 1.08]) =>
       s?.copyWith(fontSize: size, fontWeight: w, height: h, letterSpacing: -0.03 * size, color: T.cream50);
-  final text = f.copyWith(
+  final text = _tabular(f.copyWith(
     displaySmall: head(f.displaySmall, 44, FontWeight.w500, 1.0),
     headlineLarge: head(f.headlineLarge, 36),
     headlineMedium: head(f.headlineMedium, 30),
@@ -76,7 +76,7 @@ ThemeData glassTheme() {
     bodyMedium: f.bodyMedium?.copyWith(fontSize: 15, height: 1.5, color: T.cream200),
     bodySmall: f.bodySmall?.copyWith(fontSize: 12, color: T.label),
     labelLarge: f.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-  );
+  ));
   final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rPill));
   return base.copyWith(
     textTheme: text,
@@ -92,7 +92,7 @@ ThemeData glassTheme() {
         systemNavigationBarColor: T.navy950,
         systemNavigationBarIconBrightness: Brightness.light,
       ),
-      titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.w600, color: T.cream50),
+      titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.w600, color: T.cream50),
     ),
     cardTheme: CardThemeData(
       color: T.glass,
@@ -154,7 +154,7 @@ ThemeData glassTheme() {
       selectedColor: T.coralSoft,
       side: const BorderSide(color: T.glassBorder),
       shape: pill,
-      labelStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600, color: T.cream50),
+      labelStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w600, color: T.cream50),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     ),
     listTileTheme: const ListTileThemeData(iconColor: T.cream200, textColor: T.cream50),
@@ -188,6 +188,29 @@ ThemeData glassTheme() {
     ),
     expansionTileTheme: const ExpansionTileThemeData(iconColor: T.cream200, collapsedIconColor: T.cream200),
     pageTransitionsTheme: smoothTransitions,
+  );
+}
+
+/// Tabular numbers in every style: prices, scores and counts keep the same
+/// width while they change, so nothing jiggles.
+TextTheme _tabular(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+  return t.copyWith(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
   );
 }
 

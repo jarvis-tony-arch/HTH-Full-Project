@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../design/glass.dart';
 import '../../design/tokens.dart';
 import 'link_parser.dart';
 import 'rtheme.dart';
@@ -37,7 +38,6 @@ class PriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = RC.of(context);
-    final t = Theme.of(context).textTheme;
     final advice = price['advice'] as String?;
     final (color, icon) = switch (advice) {
       'good_time' => (RC.good, Icons.thumb_up_alt_rounded),
@@ -52,7 +52,7 @@ class PriceCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Should you buy now?', style: t.titleMedium),
+          const CardTitle(Icons.sell_rounded, 'Should you buy now?'),
           const SizedBox(height: 12),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(rupees(price['current'] as num),
@@ -90,7 +90,7 @@ class PriceCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 10),
-          Text('${price['note'] ?? ''}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+          Text('${price['note'] ?? ''}', style: TextStyle(color: c.muted, fontSize: 13)),
         ]),
       ),
     );

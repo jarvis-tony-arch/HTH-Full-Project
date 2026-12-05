@@ -111,7 +111,7 @@ class LogoLockup extends StatelessWidget {
           Text('HTH',
               style: TextStyle(
                 color: T.cream50,
-                fontSize: 19,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 2,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],

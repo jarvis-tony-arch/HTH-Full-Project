@@ -153,7 +153,7 @@ class _SignInFormState extends State<_SignInForm> {
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
                     tooltip: _hide ? 'Show password' : 'Hide password',
-                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                     onPressed: () => setState(() => _hide = !_hide),
                   ),
                 ),
@@ -178,12 +178,12 @@ class _SignInFormState extends State<_SignInForm> {
       Reveal(
         index: i++,
         child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.shield_outlined, color: T.label, size: 16),
+          Icon(Icons.shield_rounded, color: T.label, size: 16),
           SizedBox(width: 8),
           Expanded(
             child: Text(
               "Your password goes only to HTH's server, where it's stored as a salted hash, never as the password itself.",
-              style: TextStyle(color: T.label, fontSize: 12.5, height: 1.4),
+              style: TextStyle(color: T.label, fontSize: 13, height: 1.4),
             ),
           ),
         ]),
@@ -305,7 +305,7 @@ class _SignedIn extends StatelessWidget {
           blur: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
-              Icon(Icons.cloud_done_outlined, color: T.coral400),
+              Icon(Icons.cloud_done_rounded, color: T.coral400),
               SizedBox(width: 10),
               Expanded(child: Text('Your checks are saved', style: TextStyle(color: T.cream50, fontWeight: FontWeight.w700, fontSize: 16))),
             ]),

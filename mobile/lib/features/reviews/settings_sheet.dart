@@ -52,7 +52,7 @@ Future<void> showSettingsSheet(BuildContext context) {
               ),
               ListTile(
                 enabled: history.items.isNotEmpty,
-                leading: const Icon(Icons.delete_sweep_outlined),
+                leading: const Icon(Icons.delete_sweep_rounded),
                 title: const Text('Clear recent checks'),
                 subtitle: Text('Saved only on this phone', style: TextStyle(color: c.muted)),
                 onTap: () async {
@@ -61,7 +61,7 @@ Future<void> showSettingsSheet(BuildContext context) {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.dark_mode_outlined),
+                leading: const Icon(Icons.dark_mode_rounded),
                 title: const Text('Dark mode'),
                 subtitle: Text('Follows your phone setting', style: TextStyle(color: c.muted)),
               ),

@@ -226,7 +226,7 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
         Center(
           child: TextButton.icon(
             onPressed: _notifyWhenReady,
-            icon: const Icon(Icons.notifications_active_outlined, size: 20),
+            icon: const Icon(Icons.notifications_active_rounded, size: 20),
             label: const Text("Notify me when it's ready"),
           ),
         ),

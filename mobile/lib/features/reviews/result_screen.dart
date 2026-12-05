@@ -105,22 +105,16 @@ String _platform(String? p) => Platform.byName(p)?.label ??
 class _CardBox extends StatelessWidget {
   final String? title;
   final String? subtitle;
+  final IconData icon;
   final Widget child;
-  const _CardBox({this.title, this.subtitle, required this.child});
+  const _CardBox({this.title, this.subtitle, this.icon = Icons.auto_awesome_rounded, required this.child});
   @override
   Widget build(BuildContext context) {
-    final c = RC.of(context);
-    final t = Theme.of(context).textTheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (title != null) Text(title!, style: t.titleMedium),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(subtitle!, style: t.bodyMedium?.copyWith(color: c.muted)),
-          ],
-          if (title != null) const SizedBox(height: 12),
+          if (title != null) ...[CardTitle(icon, title!, subtitle: subtitle), const SizedBox(height: 14)],
           child,
         ]),
       ),
@@ -143,7 +137,7 @@ class _QuoteTile extends StatelessWidget {
         Text('“${q['text']}”', style: TextStyle(color: c.ink, height: 1.4)),
         const SizedBox(height: 4),
         Text([if (rating != null) '$rating★', _platform(q['platform'] as String?)].join(' · '),
-            style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w600)),
       ]),
     );
   }
@@ -208,7 +202,7 @@ class _Header extends StatelessWidget {
               height: 64,
               color: c.card,
               child: img.isEmpty
-                  ? const Icon(Icons.shopping_bag_outlined, color: T.cream200)
+                  ? const Icon(Icons.shopping_bag_rounded, color: T.cream200)
                   : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
             ),
           ),
@@ -300,6 +294,7 @@ class _Problems extends StatelessWidget {
     final rows = problems.take(5).toList();
     return _CardBox(
       title: 'Problems buyers report',
+      icon: Icons.report_rounded,
       subtitle: 'Share of buyers who mention each one · tap to read them',
       child: Column(children: [
         for (final p in rows)
@@ -323,7 +318,7 @@ class _Problems extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${p['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text('${p['count']} review${p['count'] == 1 ? '' : 's'}',
-                          style: TextStyle(color: c.muted, fontSize: 12.5)),
+                          style: TextStyle(color: c.muted, fontSize: 13)),
                     ]),
                   ),
                   Text(_pct(p['share']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -360,6 +355,7 @@ class _PhotoMeter extends StatelessWidget {
     };
     return _CardBox(
       title: 'Is it like the photo?',
+      icon: Icons.photo_library_rounded,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           CountUp(
@@ -418,6 +414,7 @@ class _Aspects extends StatelessWidget {
       ...broad,
     ];
     return _CardBox(
+      icon: Icons.forum_rounded,
       title: details.isNotEmpty && category.isNotEmpty && category != 'Product'
           ? 'What buyers say · $category'
           : 'What buyers say',
@@ -458,7 +455,10 @@ class _AspectRow extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${a['label']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-          Text('${(share * 100).round()}% 👍', style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: '${(share * 100).round()}%', style: const TextStyle(color: T.cream50, fontWeight: FontWeight.w700)),
+            TextSpan(text: ' happy', style: TextStyle(color: muted, fontWeight: FontWeight.w600, fontSize: 13)),
+          ])),
           const SizedBox(width: 4),
           Icon(Icons.chevron_right_rounded, color: muted, size: 20),
         ]),
@@ -467,7 +467,7 @@ class _AspectRow extends StatelessWidget {
         const SizedBox(height: 3),
         // The % is balanced to the shop's star split, so show how many
         // reviews talk about it rather than raw happy/unhappy counts.
-        Text('${pos + neg} review${pos + neg == 1 ? '' : 's'} mention this', style: TextStyle(color: muted, fontSize: 12.5)),
+        Text('${pos + neg} review${pos + neg == 1 ? '' : 's'} mention this', style: TextStyle(color: muted, fontSize: 13)),
       ]),
     );
   }
@@ -499,6 +499,7 @@ class _Trust extends StatelessWidget {
             : '${pct > 0 && pct < 1 ? '<1' : pct.round()}% of reviews show warning signs ($suspicious of $checked).';
     return _CardBox(
       title: 'Can you trust these reviews?',
+      icon: Icons.verified_user_rounded,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           if (score != null)
@@ -529,7 +530,7 @@ class _Trust extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${s['explain']}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+                        Text('${s['explain']}', style: TextStyle(color: c.muted, fontSize: 13)),
                       ]),
                     ),
                     const SizedBox(width: 8),
@@ -542,7 +543,7 @@ class _Trust extends StatelessWidget {
         ],
         const SizedBox(height: 6),
         Text("Signs, not proof: HTH never calls a single review fake. Tap a sign to read the reviews.",
-            style: TextStyle(color: c.muted, fontSize: 12.5)),
+            style: TextStyle(color: c.muted, fontSize: 13)),
       ]),
     );
   }
@@ -578,6 +579,7 @@ class _SizeCard extends StatelessWidget {
     final c = RC.of(context);
     return _CardBox(
       title: 'Size advice',
+      icon: Icons.straighten_rounded,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${size['advice']}', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 6),
@@ -612,6 +614,7 @@ class _Trend extends StatelessWidget {
     final aspects = (trend['aspects'] as List? ?? const []).cast<Map>();
     return _CardBox(
       title: 'Lately',
+      icon: Icons.timeline_rounded,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(icon, color: color, size: 28),
@@ -641,6 +644,7 @@ class _Platforms extends StatelessWidget {
     final cheapest = (xp['cheapest'] as Map?);
     return _CardBox(
       title: 'Across shops',
+      icon: Icons.storefront_rounded,
       subtitle: shops.length <= 1 ? "Couldn't find this exact product on other shops" : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final s in shops)
@@ -699,6 +703,7 @@ class _Independent extends StatelessWidget {
     final sources = (ind['sources'] as List? ?? const []).cast<Map>();
     return _CardBox(
       title: 'Independent opinions',
+      icon: Icons.smart_display_rounded,
       subtitle: 'Kept separate from shop reviews',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if ((ind['text'] ?? '').toString().isNotEmpty) Text('${ind['text']}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -761,7 +766,7 @@ class _Why extends StatelessWidget {
               for (final q in quotes) _QuoteTile(q),
             ],
             if (verdict['score'] != null)
-              Text('Score ${verdict['score']}/100 from stars, complaints, trust and trend.', style: TextStyle(color: c.muted, fontSize: 12.5)),
+              Text('Score ${verdict['score']}/100 from stars, complaints, trust and trend.', style: TextStyle(color: c.muted, fontSize: 13)),
           ],
         ),
       ),
@@ -792,7 +797,7 @@ class _Footer extends StatelessWidget {
       const SizedBox(height: 10),
       Text(
         'HTH reads the reviews shown to you on each shop, on your phone. It never signs in or solves checks for you.',
-        style: TextStyle(color: c.muted, fontSize: 12.5),
+        style: TextStyle(color: c.muted, fontSize: 13),
       ),
     ]);
   }
@@ -810,6 +815,7 @@ class SurveyCard extends StatelessWidget {
     final count = first['count'];
     return _CardBox(
       title: '${first['shop'] ?? 'Shop'} buyer survey',
+      icon: Icons.fact_check_rounded,
       subtitle: count == null ? 'Answers from buyers after delivery' : '$count buyers answered after delivery',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final q in survey) ...[
@@ -837,7 +843,7 @@ class SurveyCard extends StatelessWidget {
         ],
         if (survey.any((q) => q['counts'] == false))
           Text('Few buyers answered, so this survey is shown but not used in the verdict.',
-              style: TextStyle(color: c.muted, fontSize: 12.5)),
+              style: TextStyle(color: c.muted, fontSize: 13)),
       ]),
     );
   }

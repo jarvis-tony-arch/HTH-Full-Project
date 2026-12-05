@@ -136,7 +136,7 @@ class WatchTile extends StatelessWidget {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 24),
           decoration: BoxDecoration(color: T.coralSoft, borderRadius: BorderRadius.circular(T.rCard)),
-          child: const Icon(Icons.notifications_off_outlined, color: T.coral400),
+          child: const Icon(Icons.notifications_off_rounded, color: T.coral400),
         ),
         onDismissed: (_) => context.read<WatchStore>().remove(w.key),
         child: GlassCard(
@@ -150,7 +150,7 @@ class WatchTile extends StatelessWidget {
                 height: 52,
                 color: T.glass,
                 child: w.image.isEmpty
-                    ? const Icon(Icons.notifications_active_outlined, color: T.cream200)
+                    ? const Icon(Icons.notifications_active_rounded, color: T.cream200)
                     : Image.network(w.image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
               ),
             ),
@@ -163,7 +163,7 @@ class WatchTile extends StatelessWidget {
                     style: const TextStyle(color: T.cream50, fontWeight: FontWeight.w600, fontSize: 15)),
                 const SizedBox(height: 4),
                 Text('${Platform.byName(w.platform)?.label ?? ''} · $priceLine',
-                    style: const TextStyle(color: T.label, fontSize: 12.5)),
+                    style: const TextStyle(color: T.label, fontSize: 13)),
                 if (w.lastNote.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(w.lastNote, style: const TextStyle(color: T.cream200, fontSize: 13, fontWeight: FontWeight.w600)),
