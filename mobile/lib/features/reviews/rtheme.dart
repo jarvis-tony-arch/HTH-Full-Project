@@ -270,7 +270,9 @@ class FillBar extends StatelessWidget {
   final Color color;
   final Color? back;
   final double height;
-  const FillBar({super.key, required this.value, required this.color, this.back, this.height = 8});
+  /// Position in a list: bars fill one after another, 90 ms apart.
+  final int order;
+  const FillBar({super.key, required this.value, required this.color, this.back, this.height = 8, this.order = 0});
   @override
   Widget build(BuildContext context) {
     Widget bar(double v) => ClipRRect(
@@ -291,10 +293,12 @@ class FillBar extends StatelessWidget {
           ]),
         );
     if (reduceMotion(context)) return bar(value);
+    final delay = 90 * order.clamp(0, 8);
+    final total = T.hero.inMilliseconds + delay;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
-      duration: T.hero,
-      curve: T.enter,
+      duration: Duration(milliseconds: total),
+      curve: Interval(delay / total, 1, curve: T.enter),
       builder: (_, v, __) => bar(v),
     );
   }

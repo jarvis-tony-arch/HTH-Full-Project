@@ -106,28 +106,88 @@ class PriceCard extends StatelessWidget {
   }
 }
 
-/// A small line of the daily prices HTH has seen, lowest marked.
-class PriceChart extends StatelessWidget {
+/// The daily prices HTH has seen: the line draws itself in, the lowest day is
+/// marked green and today coral, and touching or dragging shows each day.
+class PriceChart extends StatefulWidget {
   final List<Map> points;
   final double height;
   const PriceChart({super.key, required this.points, this.height = 72});
 
   @override
+  State<PriceChart> createState() => _PriceChartState();
+}
+
+class _PriceChartState extends State<PriceChart> with SingleTickerProviderStateMixin {
+  late final AnimationController _draw = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  int? _picked;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_draw.status != AnimationStatus.dismissed) return;
+    if (T.reduceMotion(context)) {
+      _draw.value = 1;
+    } else {
+      _draw.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    super.dispose();
+  }
+
+  void _pick(Offset local, double width) {
+    final n = widget.points.length;
+    if (n < 2) return;
+    final i = (((local.dx - 6) / (width - 12)) * (n - 1)).round().clamp(0, n - 1);
+    if (i != _picked) setState(() => _picked = i);
+  }
+
+  static String _day(Object? d) {
+    final t = DateTime.tryParse('$d');
+    return t == null ? '' : '${t.day} ${_m[t.month - 1]}';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final points = widget.points;
     final prices = [for (final p in points) (p['price'] as num).toDouble()];
     final lo = prices.reduce(math.min), hi = prices.reduce(math.max);
-    final first = DateTime.tryParse('${points.first['date']}');
     final c = RC.of(context);
+    final picked = _picked;
     return Semantics(
       label: 'Price history: ${points.length} days, lowest ${rupees(lo)}, highest ${rupees(hi)}',
       excludeSemantics: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(height: height, width: double.infinity, child: CustomPaint(painter: _ChartPainter(prices))),
+        LayoutBuilder(builder: (context, box) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => _pick(d.localPosition, box.maxWidth),
+            onHorizontalDragStart: (d) => _pick(d.localPosition, box.maxWidth),
+            onHorizontalDragUpdate: (d) => _pick(d.localPosition, box.maxWidth),
+            child: SizedBox(
+              height: widget.height,
+              width: double.infinity,
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _draw,
+                  builder: (_, __) => CustomPaint(
+                    painter: _ChartPainter(prices, CurvedAnimation(parent: _draw, curve: T.enter).value, picked),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
-            child: Text(first == null ? '' : 'Since ${first.day} ${_m[first.month - 1]}',
-                style: TextStyle(color: c.muted, fontSize: 12)),
+            child: Text(
+              picked != null ? '${_day(points[picked]['date'])} · ${rupees(prices[picked])}' : 'Since ${_day(points.first['date'])}',
+              style: TextStyle(color: picked != null ? T.cream50 : c.muted, fontSize: 12, fontWeight: picked != null ? FontWeight.w700 : FontWeight.w500),
+            ),
           ),
           Text('Low ${rupees(lo)} · High ${rupees(hi)}', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
@@ -140,7 +200,9 @@ class PriceChart extends StatelessWidget {
 
 class _ChartPainter extends CustomPainter {
   final List<double> prices;
-  _ChartPainter(this.prices);
+  final double t; // 0..1 how much of the line is drawn
+  final int? picked;
+  _ChartPainter(this.prices, this.t, this.picked);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -154,18 +216,34 @@ class _ChartPainter extends CustomPainter {
     for (var i = 1; i < prices.length; i++) {
       line.lineTo(at(i).dx, at(i).dy);
     }
+    // Draw only the first [t] of the line, so it sweeps in from the left.
+    final drawn = Path();
+    for (final m in line.computeMetrics()) {
+      drawn.addPath(m.extractPath(0, m.length * t.clamp(0.0, 1.0)), Offset.zero);
+    }
     canvas.drawPath(
-        line,
+        drawn,
         Paint()
           ..color = T.cream200
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round);
+    if (t < 0.98) return;
     final low = prices.indexOf(lo);
     canvas.drawCircle(at(low), 4.5, Paint()..color = T.good);
     canvas.drawCircle(at(prices.length - 1), 4.5, Paint()..color = T.coral500);
+    final p = picked;
+    if (p != null) {
+      final x = at(p).dx;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), Paint()
+        ..color = T.glassBorder
+        ..strokeWidth = 1.5);
+      canvas.drawCircle(at(p), 6, Paint()..color = T.cream50);
+      canvas.drawCircle(at(p), 3, Paint()..color = T.navy900);
+    }
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.prices != prices;
+  bool shouldRepaint(_ChartPainter old) => old.t != t || old.picked != picked || old.prices != prices;
 }
