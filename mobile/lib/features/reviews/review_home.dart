@@ -84,7 +84,7 @@ class _ReviewHomeState extends State<ReviewHome> {
             blur: true,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('PASTE A PRODUCT LINK',
-                  style: TextStyle(color: T.label, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+                  style: TextStyle(color: T.label, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
               const SizedBox(height: 12),
               TextField(
                 controller: _link,
@@ -176,7 +176,7 @@ class HistoryTab extends StatelessWidget {
             index: i++,
             child: GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.inventory_2_outlined, color: T.cream200, size: 28),
+                const Icon(Icons.inventory_2_rounded, color: T.cream200, size: 28),
                 const SizedBox(height: 12),
                 Text('Nothing checked yet', style: t.titleMedium),
                 const SizedBox(height: 4),
@@ -262,7 +262,7 @@ class ProductTile extends StatelessWidget {
             height: 60,
             color: T.glass,
             child: image.isEmpty
-                ? const Icon(Icons.shopping_bag_outlined, color: T.cream200)
+                ? const Icon(Icons.shopping_bag_rounded, color: T.cream200)
                 : Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
           ),
         ),
@@ -277,7 +277,7 @@ class ProductTile extends StatelessWidget {
             Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (verdict.isNotEmpty) GlassBadge(verdict, color: verdictColor),
               if (demo) const GlassBadge('Demo'),
-              Text(meta, style: const TextStyle(color: T.label, fontSize: 12.5)),
+              Text(meta, style: const TextStyle(color: T.label, fontSize: 13)),
             ]),
           ]),
         ),

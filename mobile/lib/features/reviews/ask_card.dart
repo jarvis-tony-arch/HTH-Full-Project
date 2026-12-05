@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design/glass.dart';
 import '../../design/tokens.dart';
 import 'link_parser.dart';
 import 'review_api.dart';
@@ -83,7 +84,7 @@ class _AskCardState extends State<AskCard> {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Ask about this product', style: t.titleMedium),
+          const CardTitle(Icons.question_answer_rounded, 'Ask about this product'),
           const SizedBox(height: 2),
           Text('Answered from the reviews HTH read, with buyers’ own words', style: t.bodyMedium?.copyWith(color: c.muted)),
           const SizedBox(height: 12),
@@ -195,7 +196,7 @@ class AskAnswer extends StatelessWidget {
                   if (q['rating'] != null) '${(q['rating'] as num).round()}★',
                   Platform.byName(q['platform'] as String?)?.label ?? '',
                 ].where((x) => x.isNotEmpty).join(' · '),
-                style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ]),
           ),

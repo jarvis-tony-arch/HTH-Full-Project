@@ -208,7 +208,7 @@ class SectionTitle extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Text(text.toUpperCase(),
-                style: const TextStyle(color: T.label, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+                style: const TextStyle(color: T.label, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
           ),
           if (trailing != null) trailing!,
         ]),
@@ -231,6 +231,40 @@ class GlassBlur extends StatelessWidget {
             ? child!
             : BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child),
       );
+}
+
+/// Card header used across the result: a small coral icon chip beside the
+/// title, so every card reads as part of one designed set.
+class CardTitle extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  const CardTitle(this.icon, this.title, {super.key, this.subtitle});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(color: T.coralSoft, borderRadius: BorderRadius.circular(10)),
+        child: Icon(icon, size: 18, color: T.coral400),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: t.titleMedium),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(subtitle!, style: t.bodyMedium?.copyWith(color: T.cream200, fontSize: 13.5)),
+            ],
+          ]),
+        ),
+      ),
+    ]);
+  }
 }
 
 class NavItem {
@@ -378,7 +412,7 @@ class FeatureStrip extends StatelessWidget {
                 duration: d,
                 style: TextStyle(
                   color: i == active ? T.coral500 : T.cream200,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                 ),

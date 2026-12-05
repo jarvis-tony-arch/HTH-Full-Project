@@ -119,7 +119,7 @@ class VerdictShareCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
           child: DefaultTextStyle(
-            style: const TextStyle(color: soft, fontSize: 12.5, height: 1.35, decoration: TextDecoration.none),
+            style: const TextStyle(color: soft, fontSize: 13, height: 1.35, decoration: TextDecoration.none),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const LogoMark(size: 26),
@@ -128,9 +128,9 @@ class VerdictShareCard extends StatelessWidget {
                   child: Text('HTH review check',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 13.5, letterSpacing: -0.2)),
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: -0.2)),
                 ),
-                if (d.checkedOn != null) Text(_date(d.checkedOn!), style: const TextStyle(color: T.label, fontSize: 11.5)),
+                if (d.checkedOn != null) Text(_date(d.checkedOn!), style: const TextStyle(color: T.label, fontSize: 12)),
               ]),
               const SizedBox(height: 14),
               Row(children: [
@@ -141,10 +141,10 @@ class VerdictShareCard extends StatelessWidget {
                     height: 52,
                     color: Colors.white,
                     child: d.image.isEmpty
-                        ? const Icon(Icons.shopping_bag_outlined, color: T.navy700)
+                        ? const Icon(Icons.shopping_bag_rounded, color: T.navy700)
                         : Image.network(d.image,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.shopping_bag_outlined, color: T.navy700)),
+                            errorBuilder: (_, __, ___) => const Icon(Icons.shopping_bag_rounded, color: T.navy700)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -153,7 +153,7 @@ class VerdictShareCard extends StatelessWidget {
                     Text(d.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                        style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13)),
                     const SizedBox(height: 2),
                     Text([if (d.shop.isNotEmpty) d.shop, if (d.price != null) '₹${d.price!.round()}'].join(' · '),
                         style: const TextStyle(color: T.label, fontWeight: FontWeight.w600, fontSize: 12)),
@@ -172,12 +172,12 @@ class VerdictShareCard extends StatelessWidget {
                 ),
                 if (d.score != null)
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: '${d.score}', style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 22)),
+                    TextSpan(text: '${d.score}', style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 24)),
                     const TextSpan(text: '/100', style: TextStyle(color: T.label, fontWeight: FontWeight.w700, fontSize: 12)),
                   ])),
               ]),
               const SizedBox(height: 6),
-              Text(d.sentence, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink, fontSize: 13.5)),
+              Text(d.sentence, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink, fontSize: 13)),
               const SizedBox(height: 12),
               for (final x in d.reasons)
                 Padding(

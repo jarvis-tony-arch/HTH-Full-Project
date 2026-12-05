@@ -74,7 +74,7 @@ class _ShopSignInScreenState extends State<ShopSignInScreen> {
               child: Text(
                 "Sign in on $shop's own page. HTH never sees your password; it just stays signed in, "
                 'like a browser, so future checks can read all reviews.',
-                style: const TextStyle(color: T.cream50, fontSize: 13.5, height: 1.4),
+                style: const TextStyle(color: T.cream50, fontSize: 13, height: 1.4),
               ),
             ),
           ]),

@@ -132,7 +132,7 @@ class _VerdictHeroState extends State<VerdictHero> with SingleTickerProviderStat
             const SizedBox(width: 20),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('VERDICT', style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+                Text('VERDICT', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
                 const SizedBox(height: 6),
                 Text('${v['label'] ?? ''}',
                     style: t.displaySmall?.copyWith(fontSize: (T.heroSize(context) * 0.78).clamp(32.0, 44.0), height: 1.02)),
@@ -241,19 +241,19 @@ List<KeyPoint> keyPoints(Map<String, dynamic> r, {int max = 3}) {
   final nas = m('not_as_shown');
   final nasShare = (nas['share'] as num?) ?? 0;
   if (v['basis'] != 'ratings' && nasShare >= 0.06) {
-    out.add(KeyPoint(Icons.image_not_supported_outlined, nasShare >= 0.15 ? Tone.bad : Tone.caution,
+    out.add(KeyPoint(Icons.image_not_supported_rounded, nasShare >= 0.15 ? Tone.bad : Tone.caution,
         '${_pct(nasShare)} say it isn\'t like the photo', 'photo', 90));
   }
 
   final price = m('price');
   if (price['advice'] == 'good_time') {
-    out.add(KeyPoint(Icons.local_offer_outlined, Tone.good, '${price['headline']}', 'price', 74));
+    out.add(KeyPoint(Icons.local_offer_rounded, Tone.good, '${price['headline']}', 'price', 74));
   } else if (price['advice'] == 'wait') {
     out.add(KeyPoint(Icons.hourglass_bottom_rounded, Tone.caution, '${price['headline']}', 'price', 85));
   }
   final elsewhere = price['elsewhere'] as Map?;
   if (elsewhere != null && elsewhere['saving'] != null) {
-    out.add(KeyPoint(Icons.storefront_outlined, Tone.good,
+    out.add(KeyPoint(Icons.storefront_rounded, Tone.good,
         '${rupees(elsewhere['saving'] as num)} cheaper on ${elsewhere['label']}', 'cheaper', 72));
   }
 
@@ -266,14 +266,14 @@ List<KeyPoint> keyPoints(Map<String, dynamic> r, {int max = 3}) {
     ..sort((a, b) => (a['positive_share'] as num).compareTo(b['positive_share'] as num));
   if (weak.isNotEmpty) {
     final a = weak.first;
-    out.add(KeyPoint(Icons.thumb_down_alt_outlined, Tone.caution,
+    out.add(KeyPoint(Icons.thumb_down_alt_rounded, Tone.caution,
         'Complaints about ${'${a['label']}'.toLowerCase()} (${_pct(1 - (a['positive_share'] as num))} unhappy)', 'weak', 80));
   }
   final strong = rows.where((a) => (a['positive_share'] as num) >= 0.75).toList()
     ..sort((a, b) => ((b['mentions'] as num?) ?? 0).compareTo((a['mentions'] as num?) ?? 0));
   if (strong.isNotEmpty) {
     final a = strong.first;
-    out.add(KeyPoint(Icons.thumb_up_alt_outlined, Tone.good,
+    out.add(KeyPoint(Icons.thumb_up_alt_rounded, Tone.good,
         'Buyers like the ${'${a['label']}'.toLowerCase()} (${_pct(a['positive_share'] as num)} happy)', 'strong', 70));
   }
 
@@ -286,9 +286,9 @@ List<KeyPoint> keyPoints(Map<String, dynamic> r, {int max = 3}) {
     final bad = share(RegExp(r'bad|poor', caseSensitive: false));
     final good = share(RegExp(r'^(excellent|very good|good)$', caseSensitive: false));
     if (bad >= 0.15) {
-      out.add(KeyPoint(Icons.fact_check_outlined, Tone.caution, '${_pct(bad)} of ${q['shop']} survey answers rate the quality bad', 'survey', 76));
+      out.add(KeyPoint(Icons.fact_check_rounded, Tone.caution, '${_pct(bad)} of ${q['shop']} survey answers rate the quality bad', 'survey', 76));
     } else if (good >= 0.6) {
-      out.add(KeyPoint(Icons.fact_check_outlined, Tone.good, '${_pct(good)} of ${q['shop']} survey answers rate the quality good', 'survey', 68));
+      out.add(KeyPoint(Icons.fact_check_rounded, Tone.good, '${_pct(good)} of ${q['shop']} survey answers rate the quality good', 'survey', 68));
     }
   }
 
@@ -299,9 +299,9 @@ List<KeyPoint> keyPoints(Map<String, dynamic> r, {int max = 3}) {
 
   final trust = m('trust');
   if (trust['level'] == 'low') {
-    out.add(const KeyPoint(Icons.flag_outlined, Tone.bad, 'Many reviews show warning signs', 'trust', 88));
+    out.add(const KeyPoint(Icons.flag_rounded, Tone.bad, 'Many reviews show warning signs', 'trust', 88));
   } else if (((trust['suspicious_share'] as num?) ?? 0) >= 0.05) {
-    out.add(KeyPoint(Icons.flag_outlined, Tone.caution,
+    out.add(KeyPoint(Icons.flag_rounded, Tone.caution,
         '${_pct(trust['suspicious_share'] as num)} of reviews show warning signs', 'trust', 66));
   }
 
@@ -336,7 +336,7 @@ class KeyPointsCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${words[points.length.clamp(0, 3)]} to know', style: Theme.of(context).textTheme.titleMedium),
+        CardTitle(Icons.auto_awesome_rounded, '${words[points.length.clamp(0, 3)]} to know'),
         const SizedBox(height: 12),
         for (final k in points)
           Padding(
