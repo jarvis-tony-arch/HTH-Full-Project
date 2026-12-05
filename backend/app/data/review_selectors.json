@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "updated": "2026-12-01",
+  "version": 8,
+  "updated": "2026-12-05",
   "platforms": {
     "amazon": {
       "product_url": "https://www.amazon.in/dp/{id}",
@@ -133,7 +133,7 @@
       "reviews_url": "https://www.ajio.com/p/{id}",
       "mode": "pages",
       "max_pages": 0,
-      "note": "AJIO shows the product, star counts and its first written reviews in data built into the product page. AJIO has few written reviews (often 2-5 per 50+ ratings), so most AJIO checks also lean on the same product found on other shops.",
+      "note": "AJIO's page carries all of a product's written reviews (often only 2-5), its star split, and its buyer survey (fit, quality). With few written reviews HTH gives a ratings-based verdict.",
       "blocked": {
         "url_contains": [
           "/login",
@@ -173,6 +173,14 @@
             "helpful": "helpfulContent",
             "verified": "isVerified"
           }
+        },
+        "survey": {
+          "path": "product.productDetails.ratingsResponse.subRatings",
+          "count": "product.productDetails.ratingsResponse.customerOpinionCount",
+          "question": "productAttribute",
+          "answers": "attributeRatings",
+          "text": "text",
+          "share": "percentageRating"
         }
       },
       "review": {

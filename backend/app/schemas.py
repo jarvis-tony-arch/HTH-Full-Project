@@ -250,6 +250,7 @@ class AnalyzeReviewsResponse(BaseModel):
     sampling: Optional[Dict[str, Any]] = None
     price: Optional[Dict[str, Any]] = None
     corpus: List[Dict[str, Any]] = []
+    survey: List[Dict[str, Any]] = []
 
 
 class AskReviewsRequest(BaseModel):
