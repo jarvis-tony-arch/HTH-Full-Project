@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import '../../design/tokens.dart';
 import 'rtheme.dart';
 import 'analyse_screen.dart';
+import 'background_checks.dart';
+import 'history_store.dart';
+import 'result_screen.dart';
 import 'watch_runner.dart';
 import 'watch_store.dart';
 import 'package:provider/provider.dart';
@@ -29,6 +32,9 @@ class _ShareListenerState extends State<ShareListener> with WidgetsBindingObserv
   /// A share that arrives before Home is on screen waits here.
   static String? pending;
 
+  /// Same for a finished background check opened from its notification.
+  static String? pendingResult;
+
   @override
   void initState() {
     super.initState();
@@ -38,9 +44,9 @@ class _ShareListenerState extends State<ShareListener> with WidgetsBindingObserv
     });
     _take();
     // A tapped watch notification opens a fresh check of that product.
-    WatchNotifier.onOpen = openAnalyser;
-    WatchNotifier.launchUrl().then((url) {
-      if (url != null) openAnalyser(url);
+    WatchNotifier.onOpen = openFromNotification;
+    WatchNotifier.launchUrl().then((payload) {
+      if (payload != null) openFromNotification(payload);
     });
     _watchSoon();
   }
@@ -91,9 +97,33 @@ void takePendingShare() {
   final text = _ShareListenerState.pending;
   _ShareListenerState.pending = null;
   if (text != null) openAnalyser(text);
+  final id = _ShareListenerState.pendingResult;
+  _ShareListenerState.pendingResult = null;
+  if (id != null) openFromNotification('${BackgroundChecks.payloadPrefix}$id');
 }
 
 bool _homeReady = false;
+
+/// A tapped notification: a finished background check opens its saved
+/// result; a watched product opens a fresh check.
+void openFromNotification(String payload) {
+  if (!payload.startsWith(BackgroundChecks.payloadPrefix)) {
+    openAnalyser(payload);
+    return;
+  }
+  final id = payload.substring(BackgroundChecks.payloadPrefix.length);
+  final nav = appNavigatorKey.currentState;
+  final ctx = appNavigatorKey.currentContext;
+  if (nav == null || ctx == null || !_homeReady) {
+    _ShareListenerState.pendingResult = id;
+    return;
+  }
+  final saved = ctx.read<HistoryStore>().items.where((h) => h.id == id).firstOrNull;
+  if (saved == null) return;
+  AppIntro.ready.value = true;
+  nav.popUntil((r) => r.isFirst);
+  nav.push(reviewRoute(ResultScreen(result: saved.result)));
+}
 
 void openAnalyser(String sharedText) {
   final nav = appNavigatorKey.currentState;
