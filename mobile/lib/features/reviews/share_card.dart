@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../design/logo.dart';
+import '../../design/haptics.dart';
 import '../../design/tokens.dart';
 import 'link_parser.dart';
 import 'rtheme.dart';
@@ -268,6 +269,7 @@ class _ShareSheetState extends State<ShareSheet> {
   bool _busy = false;
 
   Future<void> _shareImage() async {
+    Haptic.confirm();
     setState(() => _busy = true);
     try {
       final f = await captureCard(_key);

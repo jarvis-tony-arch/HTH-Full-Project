@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 import 'motion_gate.dart';
+import 'haptics.dart';
 import 'tokens.dart';
 
 /// Shrinks to 0.97 while pressed (micro-interaction, 180ms).
@@ -143,7 +144,12 @@ class _PillButtonState extends State<PillButton> {
         onTapDown: enabled ? (_) => setState(() => _down = true) : null,
         onTapUp: enabled ? (_) => setState(() => _down = false) : null,
         onTapCancel: enabled ? () => setState(() => _down = false) : null,
-        onTap: widget.onPressed,
+        onTap: widget.onPressed == null
+            ? null
+            : () {
+                Haptic.tap();
+                widget.onPressed!();
+              },
         child: AnimatedOpacity(
           opacity: enabled ? 1 : 0.45,
           duration: T.micro,
@@ -321,7 +327,10 @@ class NavPill extends StatelessWidget {
                       excludeSemantics: true,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(T.rPill),
-                        onTap: () => onSelect(i),
+                        onTap: () {
+                          if (i != index) Haptic.tap();
+                          onSelect(i);
+                        },
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Flex(direction: compact ? Axis.vertical : Axis.horizontal, mainAxisSize: MainAxisSize.min, children: [
                             Icon(items[i].icon, size: compact ? 19 : 20, color: i == index ? T.cream50 : T.label),

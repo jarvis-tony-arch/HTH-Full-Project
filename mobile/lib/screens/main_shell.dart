@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../design/background.dart';
 import '../design/glass.dart';
+import '../design/haptics.dart';
 import '../design/logo.dart';
 import '../design/motion_gate.dart';
 import '../design/tokens.dart';
@@ -229,7 +230,10 @@ class _TriageBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
         child: Row(children: [
           Builder(
-            builder: (button) => _BackToHth(onTap: () => MainShell.exitToHth(context, from: globalCenterOf(button))),
+            builder: (button) => _BackToHth(onTap: () {
+              Haptic.tap();
+              MainShell.exitToHth(context, from: globalCenterOf(button));
+            }),
           ),
           const SizedBox(width: 8),
           Expanded(

@@ -4,6 +4,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/glass.dart';
+import '../../design/haptics.dart';
 import '../../design/tokens.dart';
 import 'link_parser.dart';
 import 'price_card.dart';
@@ -31,6 +32,7 @@ class WatchButton extends StatelessWidget {
   }
 
   Future<void> _start(BuildContext context, WatchStore store, WatchItem item) async {
+    Haptic.confirm();
     final messenger = ScaffoldMessenger.of(context);
     final problem = await store.add(item);
     if (problem != null) {
@@ -47,6 +49,7 @@ class WatchButton extends StatelessWidget {
   }
 
   Future<void> _stop(BuildContext context, WatchStore store, WatchItem item) async {
+    Haptic.tap();
     await store.remove(item.key);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Stopped watching this product')));
@@ -75,6 +78,7 @@ class _WatchingSectionState extends State<WatchingSection> {
   bool _busy = false;
 
   Future<void> _checkNow(WatchStore store) async {
+    Haptic.tap();
     setState(() => _busy = true);
     final n = await runWatchChecks(store: store, force: true);
     if (!mounted) return;
