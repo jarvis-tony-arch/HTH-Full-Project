@@ -451,7 +451,12 @@ class Reveal extends StatefulWidget {
 }
 
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+  // The stagger delay is the start of the animation itself (an Interval), not
+  // a separate timer, so leaving a screen early leaves nothing running.
+  static const _run = 650;
+  late final int _delay = T.stagger.inMilliseconds * widget.index.clamp(0, 10);
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: _run + _delay));
+  late Animation<double> _a = CurvedAnimation(parent: _c, curve: Interval(_delay / (_run + _delay), 1, curve: T.enter));
   bool _queued = false;
 
   @override
@@ -471,12 +476,9 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     _queued = true;
     if (T.reduceMotion(context)) {
       _c.duration = const Duration(milliseconds: 200);
-      _c.forward();
-      return;
+      _a = CurvedAnimation(parent: _c, curve: Curves.linear);
     }
-    Future.delayed(T.stagger * widget.index.clamp(0, 10), () {
-      if (mounted) _c.forward();
-    });
+    _c.forward();
   }
 
   @override
@@ -489,7 +491,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final reduce = T.reduceMotion(context);
-    final a = CurvedAnimation(parent: _c, curve: T.enter);
+    final a = _a;
     return AnimatedBuilder(
       animation: a,
       child: widget.child,

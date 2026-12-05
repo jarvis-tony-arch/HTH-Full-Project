@@ -8,6 +8,7 @@ import 'shop_signin_screen.dart';
 import 'watch_ui.dart';
 import 'link_parser.dart';
 import 'price_card.dart';
+import 'verdict_hero.dart';
 import 'rtheme.dart';
 import '../../design/glass.dart';
 import '../../design/tokens.dart';
@@ -34,11 +35,15 @@ class ResultScreen extends StatelessWidget {
       final k = i++;
       return Appear(index: k, fromRight: k > 0, child: Padding(padding: const EdgeInsets.only(bottom: T.s2), child: w));
     }
+    final points = keyPoints(result);
     final cards = <Widget>[
+      a(VerdictHero(result: result, demo: demo)),
+      if (points.isNotEmpty) a(KeyPointsCard(points: points)),
       a(_Header(result: result, demo: demo)),
       if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),
       if (PriceCard.shows(_m('price'))) a(PriceCard(price: _m('price'))),
       if (!noVerdict) ...[
+        a(const SectionTitle('The details')),
         if (problems.isNotEmpty) a(_Problems(problems: problems)),
         // A verdict from star ratings (few written reviews, e.g. AJIO) has
         // nothing to say about photos, details, trust or trends.
@@ -57,6 +62,7 @@ class ResultScreen extends StatelessWidget {
         if (!ratingsOnly) a(_Trend(trend: _m('trend'))),
       ],
       if (survey.isNotEmpty) a(SurveyCard(survey: survey)),
+      a(const SectionTitle('Shops & opinions')),
       a(_Platforms(xp: _m('cross_platform'))),
       a(_Independent(ind: (_m('cross_platform')['independent'] as Map?)?.cast<String, dynamic>() ?? const {})),
       if (!noVerdict) a(_Why(verdict: verdict, quotes: (result['quotes'] as List? ?? const []).cast<Map>())),
@@ -179,6 +185,7 @@ void _showQuotes(BuildContext context, String title, List<Map> positive, List<Ma
 
 // ─── sections ──────────────────────────────────────────────────────────
 
+/// The product itself: photo, name, shop and price.
 class _Header extends StatelessWidget {
   final Map<String, dynamic> result;
   final bool demo;
@@ -188,37 +195,8 @@ class _Header extends StatelessWidget {
     final c = RC.of(context);
     final t = Theme.of(context).textTheme;
     final p = (result['product'] as Map?) ?? const {};
-    final v = (result['verdict'] as Map?) ?? const {};
-    final conf = (result['confidence'] as Map?) ?? const {};
-    final color = RC.verdict(v['color'] as String?);
     final img = (p['image'] ?? '') as String;
-    final n = result['reviews_analysed'] ?? 0;
-    final per = ((result['stats'] as Map?)?['per_platform'] as Map?) ?? const {};
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: T.s1),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        Semantics(
-          label: 'Verdict: ${v['label']}',
-          excludeSemantics: true,
-          child: GlassBadge('Verdict', color: color, icon: Icons.circle),
-        ),
-        if (demo) const GlassBadge('Demo'),
-      ]),
-      const SizedBox(height: 14),
-      Text('${v['label'] ?? ''}', style: t.displaySmall?.copyWith(fontSize: T.heroSize(context) * 0.92)),
-      const SizedBox(height: 12),
-      Text('${v['sentence'] ?? ''}',
-          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w500, height: 1.4, color: T.cream50)),
-      const SizedBox(height: 10),
-      Text(
-        // A ratings-based verdict explains its own basis ("Only 5 written
-        // reviews, so this verdict comes from the star ratings of 119 buyers").
-        conf['basis'] == 'ratings' || per.isEmpty
-            ? '${conf['text'] ?? ''}'
-            : 'Based on $n reviews from ${per.keys.map((k) => _platform(k as String)).join(', ')}. ${conf['text'] ?? ''}',
-        style: t.bodyMedium,
-      ),
-      const SizedBox(height: T.s3),
       GlassCard(
         blur: true,
         padding: const EdgeInsets.all(14),
