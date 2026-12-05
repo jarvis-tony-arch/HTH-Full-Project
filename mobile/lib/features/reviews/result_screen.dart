@@ -8,6 +8,7 @@ import 'shop_signin_screen.dart';
 import 'watch_ui.dart';
 import 'link_parser.dart';
 import 'price_card.dart';
+import 'product_header.dart';
 import 'verdict_hero.dart';
 import 'rtheme.dart';
 import '../../design/glass.dart';
@@ -39,7 +40,7 @@ class ResultScreen extends StatelessWidget {
     final cards = <Widget>[
       a(VerdictHero(result: result, demo: demo)),
       if (points.isNotEmpty) a(KeyPointsCard(points: points)),
-      a(_Header(result: result, demo: demo)),
+      a(ProductHeaderCard(product: _m('product'))),
       if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),
       if (PriceCard.shows(_m('price'))) a(PriceCard(price: _m('price'))),
       if (!noVerdict) ...[
@@ -178,54 +179,6 @@ void _showQuotes(BuildContext context, String title, List<Map> positive, List<Ma
 }
 
 // ─── sections ──────────────────────────────────────────────────────────
-
-/// The product itself: photo, name, shop and price.
-class _Header extends StatelessWidget {
-  final Map<String, dynamic> result;
-  final bool demo;
-  const _Header({required this.result, required this.demo});
-  @override
-  Widget build(BuildContext context) {
-    final c = RC.of(context);
-    final t = Theme.of(context).textTheme;
-    final p = (result['product'] as Map?) ?? const {};
-    final img = (p['image'] ?? '') as String;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GlassCard(
-        blur: true,
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(T.rSmall),
-            child: Container(
-              width: 64,
-              height: 64,
-              color: c.card,
-              child: img.isEmpty
-                  ? const Icon(Icons.shopping_bag_rounded, color: T.cream200)
-                  : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p['title'] ?? 'Product'}',
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(
-                [
-                  _platform(p['platform'] as String?),
-                  if (p['price'] != null) rupees(p['price'] as num),
-                ].join(' · '),
-                style: const TextStyle(color: T.label, fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ]),
-          ),
-        ]),
-      ),
-    ]);
-  }
-}
 
 /// Optional, never blocking: a shop showed only its first reviews because
 /// the user isn't signed in there. Sign in once inside HTH, then re-check.
@@ -430,7 +383,7 @@ class _Aspects extends StatelessWidget {
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: _AspectRow(a: e.value, muted: c.muted),
+              child: _AspectRow(a: e.value, muted: c.muted, order: rows.indexOf(e)),
             ),
           ),
       ]),
@@ -441,7 +394,8 @@ class _Aspects extends StatelessWidget {
 class _AspectRow extends StatelessWidget {
   final Map<String, dynamic> a;
   final Color muted;
-  const _AspectRow({required this.a, required this.muted});
+  final int order;
+  const _AspectRow({required this.a, required this.muted, this.order = 0});
   @override
   Widget build(BuildContext context) {
     final pos = a['positive'] as int? ?? 0, neg = a['negative'] as int? ?? 0;
@@ -463,7 +417,7 @@ class _AspectRow extends StatelessWidget {
           Icon(Icons.chevron_right_rounded, color: muted, size: 20),
         ]),
         const SizedBox(height: 6),
-        FillBar(value: share, color: c.accent),
+        FillBar(value: share, color: c.accent, order: order),
         const SizedBox(height: 3),
         // The % is balanced to the shop's star split, so show how many
         // reviews talk about it rather than raw happy/unhappy counts.
@@ -821,7 +775,7 @@ class SurveyCard extends StatelessWidget {
         for (final q in survey) ...[
           Text('${q['question']}', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          for (final a in ((q['answers'] as List?) ?? const []).whereType<Map>())
+          for (final (n, a) in ((q['answers'] as List?) ?? const []).whereType<Map>().indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Semantics(
@@ -829,7 +783,7 @@ class SurveyCard extends StatelessWidget {
                 excludeSemantics: true,
                 child: Row(children: [
                   SizedBox(width: 96, child: Text('${a['text']}', style: TextStyle(color: c.muted))),
-                  Expanded(child: FillBar(value: ((a['share'] as num?) ?? 0).toDouble(), color: c.accent)),
+                  Expanded(child: FillBar(value: ((a['share'] as num?) ?? 0).toDouble(), color: c.accent, order: n)),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 40,
