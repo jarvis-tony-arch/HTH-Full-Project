@@ -7,6 +7,9 @@ import '../../design/tokens.dart';
 import 'history_store.dart';
 import 'rtheme.dart';
 import 'analysis_job.dart';
+import 'background_checks.dart';
+import 'wait_view.dart';
+import 'watch_runner.dart';
 import 'collector.dart';
 import 'cross_platform.dart';
 import 'link_parser.dart';
@@ -26,6 +29,7 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
   late final AnalysisJob job = AnalysisJob(widget.sharedText);
   final Map<PageReader, GlobalKey> _keys = {};
   bool _opened = false;
+  bool _inBackground = false;
 
   @override
   void initState() {
@@ -54,8 +58,25 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
   @override
   void dispose() {
     job.removeListener(_onJob);
-    job.dispose();
+    if (!_inBackground) job.dispose();
     super.dispose();
+  }
+
+  /// Keep checking after this screen closes; a notification brings the result.
+  Future<void> _notifyWhenReady() async {
+    final history = context.read<HistoryStore>();
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final allowed = await WatchNotifier.askPermission();
+    if (!mounted) return;
+    _inBackground = true;
+    BackgroundChecks.adopt(job, history);
+    nav.maybePop();
+    messenger.showSnackBar(SnackBar(
+      content: Text(allowed
+          ? "Still checking. We'll notify you when the verdict is ready."
+          : "Still checking. Notifications are off, so the result will appear in History."),
+    ));
   }
 
   Widget _webView(PageReader r) => KeyedSubtree(
@@ -142,45 +163,56 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
       );
     }
     final meta = job.main?.meta;
+    final info = describeWait(job);
     final early = job.stage == JobStage.reading || job.stage == JobStage.link;
     final reading = early && (job.sources.isEmpty ||
         job.sources.any((s) => s.state == SourceState.reading || s.state == SourceState.waiting || s.state == SourceState.needsUser));
     final searching = early && !reading;
     final current = reading ? 0 : searching ? 1 : job.stage == JobStage.analysing ? 2 : 3;
-    final now = reading
-        ? 'Reading reviews…\n${job.total} found so far'
-        : searching
-            ? 'Looking for it on\nother shops…'
-            : "Checking what buyers\nsay and if it's genuine…";
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
     var i = 0;
     return ListView(padding: EdgeInsets.fromLTRB(T.gutter, top + T.s1, T.gutter, T.s4), children: [
       Reveal(
         index: i++,
-        child: meta != null && meta.title.isNotEmpty
-            ? GlassCard(padding: const EdgeInsets.all(14), child: _ProductHeader(meta: meta))
-            : Text(job.link != null ? '${job.link!.platform.label} product' : 'Opening the product link…', style: t.titleMedium),
+        child: Center(
+          child: Text(
+            meta != null && meta.title.isNotEmpty
+                ? meta.title
+                : job.link != null
+                    ? '${job.link!.platform.label} product'
+                    : 'Opening the product link…',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: t.titleMedium,
+          ),
+        ),
       ),
-      const SizedBox(height: T.s4),
+      const SizedBox(height: T.s3),
+      Reveal(index: i++, child: Center(child: WaitRing(progress: info.progress, image: meta?.image ?? ''))),
+      const SizedBox(height: T.s3),
+      Reveal(index: i++, child: ReviewCount(total: job.total)),
+      const SizedBox(height: 10),
       Reveal(
         index: i++,
         child: AnimatedSwitcher(
           duration: reduceMotion(context) ? Duration.zero : T.transition,
           switchInCurve: T.enter,
-          transitionBuilder: (c, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(a), child: c),
-          ),
-          layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, if (cur != null) cur]),
-          child: Text(now, key: ValueKey(current), style: t.headlineLarge),
+          transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+          child: Text(info.status,
+              key: ValueKey(info.status.replaceAll(RegExp(r'\d+'), '#')),
+              textAlign: TextAlign.center,
+              style: t.titleMedium?.copyWith(color: T.cream200, fontWeight: FontWeight.w600)),
         ),
       ),
-      const SizedBox(height: T.s3),
+      const SizedBox(height: T.s2),
+      Reveal(index: i++, child: SnippetTicker(snippets: waitSnippets(job))),
+      const SizedBox(height: T.s2),
       Reveal(
         index: i++,
         child: FeatureStrip(
           active: current,
-          progress: ((current + 0.5) / 4).clamp(0.0, 1.0),
+          progress: info.progress,
           items: const [
             StripItem(Icons.menu_book_rounded, 'Read', 'reviews'),
             StripItem(Icons.storefront_rounded, 'Other', 'shops'),
@@ -189,6 +221,16 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
           ],
         ),
       ),
+      if (job.stage != JobStage.done) ...[
+        const SizedBox(height: T.s2),
+        Center(
+          child: TextButton.icon(
+            onPressed: _notifyWhenReady,
+            icon: const Icon(Icons.notifications_active_outlined, size: 20),
+            label: const Text("Notify me when it's ready"),
+          ),
+        ),
+      ],
       if (job.questions.isNotEmpty) ...[
         const SizedBox(height: T.s3),
         for (final q in job.questions)
@@ -218,33 +260,6 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
           padding: const EdgeInsets.only(top: 12),
           child: Text('Only ${job.total} reviews so far. The result will say if that is too few to judge.', style: t.bodyMedium),
         ),
-      const SizedBox(height: T.s3),
-      const SectionTitle('Your verdict'),
-      const GlassSkeleton(),
-    ]);
-  }
-}
-
-class _ProductHeader extends StatelessWidget {
-  final ProductMeta meta;
-  const _ProductHeader({required this.meta});
-  @override
-  Widget build(BuildContext context) {
-    return Row(children: [
-      if (meta.image.isNotEmpty)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(meta.image, width: 56, height: 56, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox(width: 56, height: 56)),
-        ),
-      if (meta.image.isNotEmpty) const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(meta.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 2),
-          Text(Platform.byName(meta.platform)?.label ?? meta.platform, style: TextStyle(color: RC.of(context).muted)),
-        ]),
-      ),
     ]);
   }
 }
