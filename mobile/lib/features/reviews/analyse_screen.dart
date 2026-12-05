@@ -3,6 +3,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../design/background.dart';
 import '../../design/glass.dart';
+import '../../design/haptics.dart';
 import '../../design/tokens.dart';
 import 'history_store.dart';
 import 'rtheme.dart';
@@ -64,6 +65,7 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
 
   /// Keep checking after this screen closes; a notification brings the result.
   Future<void> _notifyWhenReady() async {
+    Haptic.confirm();
     final history = context.read<HistoryStore>();
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -154,7 +156,7 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.cloud_off_rounded, size: 56, color: RC.of(context).muted),
+          const GlassArt(Icons.cloud_off_rounded),
           const SizedBox(height: 16),
           Text(job.analysisError ?? 'Something went wrong.', textAlign: TextAlign.center, style: t.titleMedium),
           const SizedBox(height: 24),
@@ -373,7 +375,7 @@ class UnsupportedLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(Icons.link_off_rounded, size: 56, color: RC.of(context).muted),
+      const GlassArt(Icons.link_off_rounded),
       const SizedBox(height: 16),
       Text(message, textAlign: TextAlign.center, style: t.titleLarge),
       const SizedBox(height: 8),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/glass.dart';
+import '../../design/haptics.dart';
 import '../../design/tokens.dart';
 import '../home/home_shell.dart';
 import '../account/account_screen.dart';
@@ -176,8 +177,8 @@ class HistoryTab extends StatelessWidget {
             index: i++,
             child: GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.inventory_2_rounded, color: T.cream200, size: 28),
-                const SizedBox(height: 12),
+                const Center(child: GlassArt(Icons.inventory_2_rounded, size: 112)),
+                const SizedBox(height: 16),
                 Text('Nothing checked yet', style: t.titleMedium),
                 const SizedBox(height: 4),
                 Text('Share a product to HTH, or paste a link on the Check tab.', style: t.bodyMedium),

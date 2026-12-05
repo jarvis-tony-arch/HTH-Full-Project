@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/glass.dart';
+import '../../design/haptics.dart';
 import '../../design/tokens.dart';
 import 'link_parser.dart';
 import 'review_api.dart';
@@ -59,6 +60,7 @@ class _AskCardState extends State<AskCard> {
   Future<void> _submit([String? q]) async {
     final question = (q ?? _text.text).trim();
     if (question.isEmpty || _busy) return;
+    Haptic.tap();
     _text.text = question;
     _focus.unfocus();
     setState(() {
@@ -109,14 +111,18 @@ class _AskCardState extends State<AskCard> {
           if (starters.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final s in starters) ActionChip(label: Text(s), onPressed: _busy ? null : () => _submit(s)),
+              for (final s in starters)
+                PressScale(child: ActionChip(label: Text(s), onPressed: _busy ? null : () => _submit(s))),
             ]),
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(_error!, style: const TextStyle(color: RC.bad)),
           ],
-          if (_answer != null) ...[
+          if (_busy) ...[
+            const SizedBox(height: 16),
+            const GlassSkeleton(lines: [0.45, 0.95, 0.8, 0.6]),
+          ] else if (_answer != null) ...[
             const SizedBox(height: 16),
             AskAnswer(answer: _answer!),
           ],
