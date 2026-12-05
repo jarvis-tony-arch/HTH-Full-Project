@@ -52,14 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (widget.replay) {
       Navigator.of(context).pop();
     } else {
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const MainShell(),
-          transitionsBuilder: (_, a, __, c) =>
-              FadeTransition(opacity: a, child: c),
-          transitionDuration: const Duration(milliseconds: 600),
-        ),
-      );
+      Navigator.of(context).pushReplacement(triageRoute(const MainShell()));
     }
   }
 
@@ -88,20 +81,25 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Pal.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
+            Row(children: [
+              IconButton(
+                tooltip: 'Back to HTH',
+                icon: const Icon(Icons.close_rounded, color: Color(0xFFE9DEC8)),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              const Spacer(),
+              TextButton(
                 onPressed: _finish,
                 child: Text(
                   'Skip',
-                  style: GoogleFonts.inter(color: Colors.white38, fontSize: 13),
+                  style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 13),
                 ),
               ),
-            ),
+            ]),
             Expanded(
               child: PageView(
                 controller: _pc,
@@ -119,8 +117,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           child: Text(
                             _titles[i],
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              color: Colors.white,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFFFF8EC),
                               fontSize: 26,
                               fontWeight: FontWeight.w800,
                             ),
@@ -132,8 +130,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           child: Text(
                             _bodies[i],
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              color: Colors.white54,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFE9DEC8),
                               fontSize: 14,
                               height: 1.6,
                             ),
@@ -171,7 +169,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Pal.blue, Color(0xFFC8452E)],
+                      colors: [Pal.blue, Color(0xFFE85A46)],
                     ),
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
@@ -185,8 +183,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   child: Center(
                     child: Text(
                       _page == 2 ? 'Get started' : 'Next',
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xFFFFF8EC),
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -212,8 +210,8 @@ Widget _chip(String text, Color c) {
     ),
     child: Text(
       text,
-      style: GoogleFonts.inter(
-        color: Colors.white,
+      style: GoogleFonts.plusJakartaSans(
+        color: Color(0xFFFFF8EC),
         fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
@@ -276,7 +274,7 @@ class _IllustrationType extends StatelessWidget {
                   ],
                 ),
                 child: const Icon(Icons.edit_note_rounded,
-                    color: Colors.white, size: 42),
+                    color: Color(0xFFFFF8EC), size: 42),
               ),
               _bob(const Offset(-45, -120), v, 0.0,
                   _chip('मेरा ऑर्डर नहीं आया', Pal.purple)),
@@ -368,8 +366,8 @@ class _IllustrationSplit extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             items[i].$1,
-                            style: GoogleFonts.inter(
-                              color: Colors.white,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFFFF8EC),
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -464,8 +462,8 @@ class _IllustrationRoute extends StatelessWidget {
                                 const SizedBox(width: 5),
                                 Text(
                                   rows[i].$3,
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: Color(0xFFFFF8EC),
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                   ),

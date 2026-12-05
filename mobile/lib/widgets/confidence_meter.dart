@@ -152,7 +152,7 @@ class _ConfidenceGaugePainter extends CustomPainter {
 
     // Background arc
     final bgPaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08)
+      ..color = (isDark ? Color(0xFFFFF8EC) : Colors.black).withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;

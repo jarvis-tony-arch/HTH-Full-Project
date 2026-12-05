@@ -1,5 +1,21 @@
 import 'package:flutter/material.dart';
 
+/// Marks a screen that is arriving through its own reveal (see
+/// ModeSwitchRoute): entrance animations built while it is still opening
+/// start already in place, because the reveal is the entrance.
+class InstantEntrance extends InheritedWidget {
+  final Animation<double> arrival;
+  const InstantEntrance({super.key, required this.arrival, required super.child});
+
+  static bool active(BuildContext context) {
+    final w = context.getInheritedWidgetOfExactType<InstantEntrance>();
+    return w != null && w.arrival.status != AnimationStatus.completed;
+  }
+
+  @override
+  bool updateShouldNotify(InstantEntrance old) => old.arrival != arrival;
+}
+
 /// Fades and slides a child in after an optional delay (used for staggered lists).
 class FadeSlideIn extends StatefulWidget {
   final Widget child;
@@ -32,6 +48,19 @@ class _FadeSlideInState extends State<FadeSlideIn>
       duration: Duration(milliseconds: widget.durationMs),
     );
     _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  }
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (InstantEntrance.active(context)) {
+      _c.value = 1;
+      return;
+    }
     Future.delayed(Duration(milliseconds: widget.delayMs), () {
       if (mounted) _c.forward();
     });

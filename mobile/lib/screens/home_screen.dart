@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../design/glass.dart';
+import '../design/logo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -47,13 +49,26 @@ class _HomeScreenState extends State<HomeScreen>
       }
     });
     _focusNode.addListener(() => setState(() {}));
+    // Pulses only while listening: a loop that never stops would redraw the
+    // screen (and the glass blur over it) 60 times a second for nothing.
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
-    )..repeat(reverse: true);
+    );
     _pulseAnim = Tween<double>(begin: 1.0, end: 1.12).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+  }
+
+  void _setListening(bool on) {
+    setState(() => _isListening = on);
+    if (on) {
+      _pulseController.repeat(reverse: true);
+    } else {
+      _pulseController
+        ..stop()
+        ..value = 0;
+    }
   }
 
   @override
@@ -99,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen>
     // Tapping again while listening stops it
     if (_isListening) {
       await _speech.stop();
-      if (mounted) setState(() => _isListening = false);
+      if (mounted) _setListening(false);
       return;
     }
 
@@ -108,11 +123,11 @@ class _HomeScreenState extends State<HomeScreen>
       available = await _speech.initialize(
         onStatus: (s) {
           if ((s == 'done' || s == 'notListening') && mounted) {
-            setState(() => _isListening = false);
+            _setListening(false);
           }
         },
         onError: (e) {
-          if (mounted) setState(() => _isListening = false);
+          if (mounted) _setListening(false);
         },
       );
     } catch (_) {
@@ -133,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
 
     if (!mounted) return;
-    setState(() => _isListening = true);
+    _setListening(true);
     await _speech.listen(
       localeId: settings.voiceLocale,
       listenFor: const Duration(seconds: 30),
@@ -153,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060E1E),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -193,37 +208,12 @@ class _HomeScreenState extends State<HomeScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.support_agent_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'HTH',
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
-                ),
-              ),
-            ],
-          ),
+          // The same HTH logo as the rest of the app, marked as triage mode.
+          const Row(children: [
+            LogoLockup(),
+            SizedBox(width: 10),
+            GlassBadge('Triage mode'),
+          ]),
           Row(
             children: [
               _topBarIcon(Icons.notifications_outlined, () {}),
@@ -243,11 +233,11 @@ class _HomeScreenState extends State<HomeScreen>
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: const Color(0xFF0F1E35),
+          color: const Color(0x14FFFFFF),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF1E3A5F), width: 1),
+          border: Border.all(color: const Color(0x24FFFFFF), width: 1),
         ),
-        child: Icon(icon, color: Colors.white70, size: 19),
+        child: Icon(icon, color: Color(0xFFE9DEC8), size: 19),
       ),
     );
   }
@@ -258,8 +248,8 @@ class _HomeScreenState extends State<HomeScreen>
       children: [
         Text(
           'How can we help',
-          style: GoogleFonts.inter(
-            color: Colors.white,
+          style: GoogleFonts.plusJakartaSans(
+            color: Color(0xFFFFF8EC),
             fontSize: 28,
             fontWeight: FontWeight.w700,
             height: 1.2,
@@ -267,8 +257,8 @@ class _HomeScreenState extends State<HomeScreen>
         ),
         Text(
           'you today?',
-          style: GoogleFonts.inter(
-            color: const Color(0xFF2563EB),
+          style: GoogleFonts.plusJakartaSans(
+            color: const Color(0xFFFF6B57),
             fontSize: 28,
             fontWeight: FontWeight.w700,
             height: 1.2,
@@ -277,8 +267,8 @@ class _HomeScreenState extends State<HomeScreen>
         const SizedBox(height: 8),
         Text(
           'Describe your issue in any language. Our AI understands multiple problems at once.',
-          style: GoogleFonts.inter(
-            color: Colors.white38,
+          style: GoogleFonts.plusJakartaSans(
+            color: Color(0xB3E9DEC8),
             fontSize: 13,
             height: 1.5,
           ),
@@ -290,21 +280,21 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildQueryCard() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _isListening
-              ? const Color(0xFFDC2626)
+              ? const Color(0xFFFF7B8A)
               : _focusNode.hasFocus
-                  ? const Color(0xFF2563EB)
-                  : const Color(0xFF1E3A5F),
+                  ? const Color(0xFFFF6B57)
+                  : const Color(0x24FFFFFF),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
             color: (_isListening
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF2563EB))
+                    ? const Color(0xFFFF7B8A)
+                    : const Color(0xFFFF6B57))
                 .withOpacity(0.08),
             blurRadius: 24,
             offset: const Offset(0, 8),
@@ -320,8 +310,8 @@ class _HomeScreenState extends State<HomeScreen>
               focusNode: _focusNode,
               maxLines: 5,
               minLines: 3,
-              style: GoogleFonts.inter(
-                color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                color: Color(0xFFFFF8EC),
                 fontSize: 15,
                 height: 1.6,
               ),
@@ -330,8 +320,8 @@ class _HomeScreenState extends State<HomeScreen>
                     ? 'Listening… speak now'
                     : 'e.g. "My order hasn\'t arrived, I was charged twice, '
                         'and I need a refund immediately..."',
-                hintStyle: GoogleFonts.inter(
-                  color: _isListening ? Colors.white54 : Colors.white24,
+                hintStyle: GoogleFonts.plusJakartaSans(
+                  color: _isListening ? Color(0xFFE9DEC8) : Colors.white24,
                   fontSize: 14,
                   height: 1.6,
                 ),
@@ -347,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen>
           Container(
             height: 1,
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            color: const Color(0xFF1E3A5F),
+            color: const Color(0x24FFFFFF),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -355,7 +345,7 @@ class _HomeScreenState extends State<HomeScreen>
               children: [
                 Text(
                   '${_queryController.text.length} chars',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     color: Colors.white24,
                     fontSize: 11,
                   ),
@@ -373,14 +363,14 @@ class _HomeScreenState extends State<HomeScreen>
                           height: 42,
                           decoration: BoxDecoration(
                             color: _isListening
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFF1E3A5F),
+                                ? const Color(0xFFFF7B8A)
+                                : const Color(0x24FFFFFF),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             _isListening ? Icons.mic : Icons.mic_none_rounded,
                             color:
-                                _isListening ? Colors.white : Colors.white60,
+                                _isListening ? Color(0xFFFFF8EC) : Color(0xFFE9DEC8),
                             size: 20,
                           ),
                         ),
@@ -399,12 +389,12 @@ class _HomeScreenState extends State<HomeScreen>
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E3A5F),
+                        color: const Color(0x24FFFFFF),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.close_rounded,
-                        color: Colors.white60,
+                        color: Color(0xFFE9DEC8),
                         size: 20,
                       ),
                     ),
@@ -420,10 +410,10 @@ class _HomeScreenState extends State<HomeScreen>
                     decoration: BoxDecoration(
                       gradient: _hasText
                           ? const LinearGradient(
-                              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                              colors: [Color(0xFFFF6B57), Color(0xFFE85A46)],
                             )
                           : null,
-                      color: _hasText ? null : const Color(0xFF1E3A5F),
+                      color: _hasText ? null : const Color(0x24FFFFFF),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -431,8 +421,8 @@ class _HomeScreenState extends State<HomeScreen>
                       children: [
                         Text(
                           'Analyze',
-                          style: GoogleFonts.inter(
-                            color: _hasText ? Colors.white : Colors.white30,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _hasText ? Color(0xFFFFF8EC) : Color(0xB3E9DEC8),
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -440,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen>
                         const SizedBox(width: 6),
                         Icon(
                           Icons.auto_awesome_rounded,
-                          color: _hasText ? Colors.white : Colors.white30,
+                          color: _hasText ? Color(0xFFFFF8EC) : Color(0xB3E9DEC8),
                           size: 15,
                         ),
                       ],
@@ -461,8 +451,8 @@ class _HomeScreenState extends State<HomeScreen>
       children: [
         Text(
           'Quick examples',
-          style: GoogleFonts.inter(
-            color: Colors.white38,
+          style: GoogleFonts.plusJakartaSans(
+            color: Color(0xB3E9DEC8),
             fontSize: 12,
             fontWeight: FontWeight.w500,
             letterSpacing: 0.8,
@@ -484,15 +474,15 @@ class _HomeScreenState extends State<HomeScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F1E35),
+                  color: const Color(0x14FFFFFF),
                   borderRadius: BorderRadius.circular(20),
                   border:
-                      Border.all(color: const Color(0xFF1E3A5F), width: 1),
+                      Border.all(color: const Color(0x24FFFFFF), width: 1),
                 ),
                 child: Text(
                   ex[0],
-                  style: GoogleFonts.inter(
-                    color: Colors.white60,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Color(0xFFE9DEC8),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -516,8 +506,8 @@ class _HomeScreenState extends State<HomeScreen>
           children: [
             Text(
               'Recent tickets',
-              style: GoogleFonts.inter(
-                color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                color: Color(0xFFFFF8EC),
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -527,8 +517,8 @@ class _HomeScreenState extends State<HomeScreen>
                 onTap: () => MainShell.tab.value = 1,
                 child: Text(
                   'View all',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF2563EB),
+                  style: GoogleFonts.plusJakartaSans(
+                    color: const Color(0xFFFF6B57),
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -547,9 +537,9 @@ class _HomeScreenState extends State<HomeScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF1E3A5F), width: 1),
+        border: Border.all(color: const Color(0x24FFFFFF), width: 1),
       ),
       child: Column(
         children: [
@@ -557,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen>
           const SizedBox(height: 12),
           Text(
             'No tickets yet',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.plusJakartaSans(
               color: Colors.white24,
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -566,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen>
           const SizedBox(height: 4),
           Text(
             'Your support history will appear here',
-            style: GoogleFonts.inter(color: Colors.white12, fontSize: 12),
+            style: GoogleFonts.plusJakartaSans(color: Colors.white12, fontSize: 12),
           ),
         ],
       ),
@@ -581,22 +571,22 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _buildTicketCard(Ticket ticket) {
     final urgencyColor = {
-          'CRITICAL': const Color(0xFFDC2626),
-          'HIGH': const Color(0xFFEA580C),
-          'MEDIUM': const Color(0xFFD97706),
-          'LOW': const Color(0xFF16A34A),
+          'CRITICAL': const Color(0xFFFF7B8A),
+          'HIGH': const Color(0xFFFF8A77),
+          'MEDIUM': const Color(0xFFF5BE5B),
+          'LOW': const Color(0xFF5ED39A),
         }[ticket.urgency] ??
-        const Color(0xFF2563EB);
+        const Color(0xFFFF6B57);
 
     final statusColor = {
-          'NEW': const Color(0xFF2563EB),
-          'ASSIGNED': const Color(0xFF0891B2),
-          'IN_PROGRESS': const Color(0xFFD97706),
-          'WAITING': const Color(0xFF7C3AED),
-          'RESOLVED': const Color(0xFF16A34A),
-          'ESCALATED': const Color(0xFFDC2626),
+          'NEW': const Color(0xFFFF6B57),
+          'ASSIGNED': const Color(0xFF9DB7E0),
+          'IN_PROGRESS': const Color(0xFFF5BE5B),
+          'WAITING': const Color(0xFFE9DEC8),
+          'RESOLVED': const Color(0xFF5ED39A),
+          'ESCALATED': const Color(0xFFFF7B8A),
         }[ticket.status] ??
-        const Color(0xFF2563EB);
+        const Color(0xFFFF6B57);
 
     return GestureDetector(
       onTap: () => MainShell.tab.value = 1,
@@ -604,9 +594,9 @@ class _HomeScreenState extends State<HomeScreen>
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F1E35),
+          color: const Color(0x14FFFFFF),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF1E3A5F), width: 1),
+          border: Border.all(color: const Color(0x24FFFFFF), width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,8 +606,8 @@ class _HomeScreenState extends State<HomeScreen>
                 Expanded(
                   child: Text(
                     ticket.aiTitle,
-                    style: GoogleFonts.inter(
-                      color: Colors.white,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFFFF8EC),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -635,7 +625,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   child: Text(
                     ticket.urgency,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.plusJakartaSans(
                       color: urgencyColor,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -647,8 +637,8 @@ class _HomeScreenState extends State<HomeScreen>
             const SizedBox(height: 6),
             Text(
               ticket.aiSummary,
-              style: GoogleFonts.inter(
-                color: Colors.white38,
+              style: GoogleFonts.plusJakartaSans(
+                color: Color(0xB3E9DEC8),
                 fontSize: 12,
                 height: 1.4,
               ),
@@ -671,7 +661,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   child: Text(
                     ticket.status.replaceAll('_', ' '),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.plusJakartaSans(
                       color: statusColor,
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
@@ -685,13 +675,13 @@ class _HomeScreenState extends State<HomeScreen>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A5F),
+                          color: const Color(0x24FFFFFF),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           dept,
-                          style: GoogleFonts.inter(
-                            color: Colors.white54,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xFFE9DEC8),
                             fontSize: 10,
                           ),
                         ),
@@ -700,7 +690,7 @@ class _HomeScreenState extends State<HomeScreen>
                 const Spacer(),
                 Text(
                   _timeAgo(ticket.createdAt),
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     color: Colors.white24,
                     fontSize: 11,
                   ),

@@ -85,11 +85,11 @@ class _ResultScreenState extends State<ResultScreen>
   };
 
   static const _issueColors = <Color>[
-    Color(0xFF2563EB),
-    Color(0xFFDC2626),
-    Color(0xFF7C3AED),
-    Color(0xFF059669),
-    Color(0xFFD97706),
+    Color(0xFFFF6B57),
+    Color(0xFFFF7B8A),
+    Color(0xFFE9DEC8),
+    Color(0xFF5ED39A),
+    Color(0xFFF5BE5B),
   ];
 
   void _parseResult() {
@@ -202,19 +202,19 @@ class _ResultScreenState extends State<ResultScreen>
         content: Row(
           children: [
             const Icon(Icons.check_circle_rounded,
-                color: Colors.white, size: 16),
+                color: Color(0xFFFFF8EC), size: 16),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 escalated
                     ? 'Ticket created and sent for human review'
                     : 'Ticket created and auto-routed',
-                style: GoogleFonts.inter(color: Colors.white),
+                style: GoogleFonts.plusJakartaSans(color: Color(0xFFFFF8EC)),
               ),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF16A34A),
+        backgroundColor: const Color(0xFF5ED39A),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
@@ -223,7 +223,7 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   void _goToTickets() {
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    Navigator.of(context).popUntil((r) => r.settings.name == triageRouteName || r.isFirst);
     MainShell.tab.value = 1;
   }
 
@@ -234,7 +234,7 @@ class _ResultScreenState extends State<ResultScreen>
     final threshold = context.watch<SettingsProvider>().confidenceThreshold;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060E1E),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeController,
@@ -288,13 +288,13 @@ class _ResultScreenState extends State<ResultScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF1E3A5F), width: 1)),
+        border: Border(bottom: BorderSide(color: Color(0x24FFFFFF), width: 1)),
       ),
       child: Row(
         children: [
           IconButton(
             icon: const Icon(Icons.arrow_back_rounded,
-                color: Colors.white, size: 22),
+                color: Color(0xFFFFF8EC), size: 22),
             onPressed: () => Navigator.pop(context),
           ),
           Expanded(
@@ -303,8 +303,8 @@ class _ResultScreenState extends State<ResultScreen>
               children: [
                 Text(
                   'Your Case Summary',
-                  style: GoogleFonts.inter(
-                    color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Color(0xFFFFF8EC),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -313,7 +313,7 @@ class _ResultScreenState extends State<ResultScreen>
                   _issues.isEmpty
                       ? 'Needs clarification'
                       : '${_issues.length} issue${_issues.length > 1 ? 's' : ''} detected',
-                  style: GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+                  style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12),
                 ),
               ],
             ),
@@ -329,7 +329,7 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   Widget _languageBadge() {
-    const c = Color(0xFF7C3AED);
+    const c = Color(0xFFE9DEC8);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
@@ -344,7 +344,7 @@ class _ResultScreenState extends State<ResultScreen>
           const SizedBox(width: 4),
           Text(
             _detectedLangName,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.plusJakartaSans(
               color: c,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
@@ -357,12 +357,12 @@ class _ResultScreenState extends State<ResultScreen>
 
   Widget _urgencyBadge() {
     final colors = {
-      'CRITICAL': const Color(0xFFDC2626),
-      'HIGH': const Color(0xFFEA580C),
-      'MEDIUM': const Color(0xFFD97706),
-      'LOW': const Color(0xFF16A34A),
+      'CRITICAL': const Color(0xFFFF7B8A),
+      'HIGH': const Color(0xFFFF8A77),
+      'MEDIUM': const Color(0xFFF5BE5B),
+      'LOW': const Color(0xFF5ED39A),
     };
-    final c = colors[_urgency] ?? const Color(0xFF2563EB);
+    final c = colors[_urgency] ?? const Color(0xFFFF6B57);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -377,7 +377,7 @@ class _ResultScreenState extends State<ResultScreen>
           const SizedBox(width: 3),
           Text(
             _urgency,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.plusJakartaSans(
               color: c,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
@@ -396,9 +396,9 @@ class _ResultScreenState extends State<ResultScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1E3A5F)),
+        border: Border.all(color: const Color(0x24FFFFFF)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,11 +410,11 @@ class _ResultScreenState extends State<ResultScreen>
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withOpacity(0.15),
+                  color: const Color(0xFFFF6B57).withOpacity(0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.person_rounded,
-                    color: Color(0xFF2563EB), size: 18),
+                    color: Color(0xFFFF6B57), size: 18),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -423,8 +423,8 @@ class _ResultScreenState extends State<ResultScreen>
                   children: [
                     Text(
                       'Your message',
-                      style: GoogleFonts.inter(
-                        color: Colors.white38,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xB3E9DEC8),
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
@@ -432,8 +432,8 @@ class _ResultScreenState extends State<ResultScreen>
                     const SizedBox(height: 4),
                     Text(
                       widget.query,
-                      style: GoogleFonts.inter(
-                        color: Colors.white70,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xFFE9DEC8),
                         fontSize: 13,
                         height: 1.5,
                       ),
@@ -449,16 +449,16 @@ class _ResultScreenState extends State<ResultScreen>
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED).withOpacity(0.08),
+                color: const Color(0xFFE9DEC8).withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                    color: const Color(0xFF7C3AED).withOpacity(0.2)),
+                    color: const Color(0xFFE9DEC8).withOpacity(0.2)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(Icons.translate_rounded,
-                      color: Color(0xFF7C3AED), size: 13),
+                      color: Color(0xFFE9DEC8), size: 13),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -466,8 +466,8 @@ class _ResultScreenState extends State<ResultScreen>
                       children: [
                         Text(
                           'Translated to English for analysis',
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF7C3AED),
+                          style: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFFE9DEC8),
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -475,8 +475,8 @@ class _ResultScreenState extends State<ResultScreen>
                         const SizedBox(height: 2),
                         Text(
                           _translatedText,
-                          style: GoogleFonts.inter(
-                            color: Colors.white54,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xFFE9DEC8),
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
                           ),
@@ -494,21 +494,21 @@ class _ResultScreenState extends State<ResultScreen>
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF7C3AED).withOpacity(0.08),
+                color: const Color(0xFFE9DEC8).withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                    color: const Color(0xFF7C3AED).withOpacity(0.2)),
+                    color: const Color(0xFFE9DEC8).withOpacity(0.2)),
               ),
               child: Row(
                 children: [
                   const Icon(Icons.auto_fix_high_rounded,
-                      color: Color(0xFF7C3AED), size: 13),
+                      color: Color(0xFFE9DEC8), size: 13),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Hinglish detected, normalized to English keywords before analysis',
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFFC4B5FD),
+                      style: GoogleFonts.plusJakartaSans(
+                        color: const Color(0xFFFFF8EC),
                         fontSize: 11,
                       ),
                     ),
@@ -523,12 +523,12 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   Widget _buildNoIssuesCard() {
-    const amber = Color(0xFFD97706);
+    const amber = Color(0xFFF5BE5B);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: amber.withOpacity(0.3)),
       ),
@@ -539,8 +539,8 @@ class _ResultScreenState extends State<ResultScreen>
           Text(
             'Could not detect a specific issue',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: Colors.white,
+            style: GoogleFonts.plusJakartaSans(
+              color: Color(0xFFFFF8EC),
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -549,8 +549,8 @@ class _ResultScreenState extends State<ResultScreen>
           Text(
             'A support agent will review your message. You can also try describing the problem with a few more details.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: Colors.white38,
+            style: GoogleFonts.plusJakartaSans(
+              color: Color(0xB3E9DEC8),
               fontSize: 13,
               height: 1.5,
             ),
@@ -570,7 +570,7 @@ class _ResultScreenState extends State<ResultScreen>
                   ),
                   child: Text(
                     q,
-                    style: GoogleFonts.inter(color: amber, fontSize: 13),
+                    style: GoogleFonts.plusJakartaSans(color: amber, fontSize: 13),
                   ),
                 ),
               ),
@@ -606,12 +606,12 @@ class _ResultScreenState extends State<ResultScreen>
         decoration: BoxDecoration(
           color: isExpanded
               ? issue.color.withOpacity(0.08)
-              : const Color(0xFF0F1E35),
+              : const Color(0x14FFFFFF),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isExpanded
                 ? issue.color.withOpacity(0.4)
-                : const Color(0xFF1E3A5F),
+                : const Color(0x24FFFFFF),
             width: isExpanded ? 1.5 : 1,
           ),
         ),
@@ -640,8 +640,8 @@ class _ResultScreenState extends State<ResultScreen>
                             Expanded(
                               child: Text(
                                 issue.label,
-                                style: GoogleFonts.inter(
-                                  color: Colors.white,
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: Color(0xFFFFF8EC),
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -656,7 +656,7 @@ class _ResultScreenState extends State<ResultScreen>
                               ),
                               child: Text(
                                 '${(issue.confidence * 100).toInt()}%',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.plusJakartaSans(
                                   color: issue.color,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -668,8 +668,8 @@ class _ResultScreenState extends State<ResultScreen>
                         const SizedBox(height: 2),
                         Text(
                           issue.plain,
-                          style: GoogleFonts.inter(
-                            color: Colors.white54,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xFFE9DEC8),
                             fontSize: 12,
                             height: 1.4,
                           ),
@@ -682,7 +682,7 @@ class _ResultScreenState extends State<ResultScreen>
                     isExpanded
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: Colors.white38,
+                    color: Color(0xB3E9DEC8),
                     size: 20,
                   ),
                 ],
@@ -705,7 +705,7 @@ class _ResultScreenState extends State<ResultScreen>
                     Expanded(
                       child: Text(
                         'Routing to: ${issue.departmentDisplay}',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                           color: issue.color,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -742,9 +742,9 @@ class _ResultScreenState extends State<ResultScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF1E3A5F)),
+        border: Border.all(color: const Color(0x24FFFFFF)),
       ),
       child: Row(
         children: [
@@ -764,8 +764,8 @@ class _ResultScreenState extends State<ResultScreen>
                 Expanded(
                   child: Text(
                     issue.label,
-                    style: GoogleFonts.inter(
-                      color: Colors.white70,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFE9DEC8),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -803,8 +803,8 @@ class _ResultScreenState extends State<ResultScreen>
                     children: [
                       Text(
                         issue.departmentDisplay,
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFFFF8EC),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -813,8 +813,8 @@ class _ResultScreenState extends State<ResultScreen>
                         issue.action,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          color: Colors.white38,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xB3E9DEC8),
                           fontSize: 10,
                           height: 1.3,
                         ),
@@ -845,9 +845,9 @@ class _ResultScreenState extends State<ResultScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F1E35),
+            color: const Color(0x14FFFFFF),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF1E3A5F)),
+            border: Border.all(color: const Color(0x24FFFFFF)),
           ),
           child: Wrap(
             spacing: 10,
@@ -857,9 +857,9 @@ class _ResultScreenState extends State<ResultScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF060E1E),
+                  color: const Color(0xFF0B1230),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF1E3A5F)),
+                  border: Border.all(color: const Color(0x24FFFFFF)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -867,8 +867,8 @@ class _ResultScreenState extends State<ResultScreen>
                   children: [
                     Text(
                       e.key.toUpperCase(),
-                      style: GoogleFonts.inter(
-                        color: Colors.white30,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xB3E9DEC8),
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.6,
@@ -877,8 +877,8 @@ class _ResultScreenState extends State<ResultScreen>
                     const SizedBox(height: 3),
                     Text(
                       e.value,
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF34D399),
+                      style: GoogleFonts.plusJakartaSans(
+                        color: const Color(0xFF5ED39A),
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -898,8 +898,8 @@ class _ResultScreenState extends State<ResultScreen>
     final pct = (_confidence * 100).toInt();
     final needsHuman = _needsHuman(threshold);
     final stepNum = _entities.isNotEmpty ? '4' : '3';
-    const green = Color(0xFF16A34A);
-    const amber = Color(0xFFD97706);
+    const green = Color(0xFF5ED39A);
+    const amber = Color(0xFFF5BE5B);
     final accent = needsHuman ? amber : green;
 
     return Column(
@@ -914,9 +914,9 @@ class _ResultScreenState extends State<ResultScreen>
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F1E35),
+            color: const Color(0x14FFFFFF),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF1E3A5F)),
+            border: Border.all(color: const Color(0x24FFFFFF)),
           ),
           child: Column(
             children: [
@@ -928,8 +928,8 @@ class _ResultScreenState extends State<ResultScreen>
                     curve: Curves.easeOutCubic,
                     builder: (context, v, _) => Text(
                       '${v.round()}%',
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xFFFFF8EC),
                         fontSize: 46,
                         fontWeight: FontWeight.w800,
                       ),
@@ -942,7 +942,7 @@ class _ResultScreenState extends State<ResultScreen>
                       children: [
                         Text(
                           needsHuman ? 'Needs human review' : 'High confidence',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                             color: accent,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -955,8 +955,8 @@ class _ResultScreenState extends State<ResultScreen>
                               : needsHuman
                                   ? 'Confidence is below your ${(threshold * 100).round()}% threshold, so an agent will verify before routing.'
                                   : 'AI automatically routed your case. No human review needed.',
-                          style: GoogleFonts.inter(
-                            color: Colors.white38,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xB3E9DEC8),
                             fontSize: 12,
                             height: 1.4,
                           ),
@@ -983,7 +983,7 @@ class _ResultScreenState extends State<ResultScreen>
                             Container(
                               height: 8,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1E3A5F),
+                                color: const Color(0x24FFFFFF),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
@@ -993,7 +993,7 @@ class _ResultScreenState extends State<ResultScreen>
                               decoration: BoxDecoration(
                                 color: needsHuman
                                     ? amber
-                                    : const Color(0xFF2563EB),
+                                    : const Color(0xFFFF6B57),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
@@ -1002,7 +1002,7 @@ class _ResultScreenState extends State<ResultScreen>
                               child: Container(
                                 width: 2,
                                 height: 14,
-                                color: Colors.white54,
+                                color: Color(0xFFE9DEC8),
                               ),
                             ),
                           ],
@@ -1018,7 +1018,7 @@ class _ResultScreenState extends State<ResultScreen>
                 children: [
                   Text(
                     'Threshold: ${(threshold * 100).round()}%',
-                    style: GoogleFonts.inter(color: Colors.white24, fontSize: 11),
+                    style: GoogleFonts.plusJakartaSans(color: Colors.white24, fontSize: 11),
                   ),
                   Row(
                     children: [
@@ -1032,7 +1032,7 @@ class _ResultScreenState extends State<ResultScreen>
                       const SizedBox(width: 4),
                       Text(
                         needsHuman ? 'Human review' : 'Auto-routed',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                           color: accent,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1043,14 +1043,14 @@ class _ResultScreenState extends State<ResultScreen>
                 ],
               ),
               const SizedBox(height: 12),
-              Container(height: 1, color: const Color(0xFF1E3A5F)),
+              Container(height: 1, color: const Color(0x24FFFFFF)),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Customer sentiment',
-                    style: GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+                    style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12),
                   ),
                   Row(
                     children: [
@@ -1059,7 +1059,7 @@ class _ResultScreenState extends State<ResultScreen>
                       const SizedBox(width: 4),
                       Text(
                         _sentiment,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                           color: _sentimentColor(_sentiment),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1077,17 +1077,17 @@ class _ResultScreenState extends State<ResultScreen>
                     Text(
                       'Input language',
                       style:
-                          GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+                          GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12),
                     ),
                     Row(
                       children: [
                         const Icon(Icons.translate_rounded,
-                            color: Color(0xFF7C3AED), size: 13),
+                            color: Color(0xFFE9DEC8), size: 13),
                         const SizedBox(width: 4),
                         Text(
                           _detectedLangName,
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF7C3AED),
+                          style: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFFE9DEC8),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1124,20 +1124,20 @@ class _ResultScreenState extends State<ResultScreen>
 
   Color _sentimentColor(String s) {
     if (_hasAny(s, ['frustrat', 'निराश', 'నిరాశ'])) {
-      return const Color(0xFFDC2626);
+      return const Color(0xFFFF7B8A);
     }
     if (_hasAny(s, ['negative', 'नकार', 'ప్రతికూల', 'எதிர்மறை', 'নেতিবাচক'])) {
-      return const Color(0xFFD97706);
+      return const Color(0xFFF5BE5B);
     }
     if (_hasAny(s, ['positive', 'सकार', 'సానుకూల', 'நேர்மறை'])) {
-      return const Color(0xFF16A34A);
+      return const Color(0xFF5ED39A);
     }
-    return Colors.white38;
+    return Color(0xB3E9DEC8);
   }
 
   // Why this routing (explainable AI)
   Widget _buildWhySection() {
-    const amber = Color(0xFFD97706);
+    const amber = Color(0xFFF5BE5B);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1149,7 +1149,7 @@ class _ResultScreenState extends State<ResultScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0F1E35),
+              color: const Color(0x14FFFFFF),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: amber.withOpacity(0.3)),
             ),
@@ -1166,7 +1166,7 @@ class _ResultScreenState extends State<ResultScreen>
                         _xaiOpen
                             ? 'Reasons for this decision'
                             : 'Tap to see why',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                           color: amber,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1177,7 +1177,7 @@ class _ResultScreenState extends State<ResultScreen>
                       _xaiOpen
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white38,
+                      color: Color(0xB3E9DEC8),
                     ),
                   ],
                 ),
@@ -1208,7 +1208,7 @@ class _ResultScreenState extends State<ResultScreen>
                                         child: Center(
                                           child: Text(
                                             '${i + 1}',
-                                            style: GoogleFonts.inter(
+                                            style: GoogleFonts.plusJakartaSans(
                                               color: amber,
                                               fontSize: 10,
                                               fontWeight: FontWeight.w700,
@@ -1220,8 +1220,8 @@ class _ResultScreenState extends State<ResultScreen>
                                       Expanded(
                                         child: Text(
                                           _xaiReasons[i],
-                                          style: GoogleFonts.inter(
-                                            color: Colors.white60,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            color: Color(0xFFE9DEC8),
                                             fontSize: 12,
                                             height: 1.5,
                                           ),
@@ -1253,10 +1253,10 @@ class _ResultScreenState extends State<ResultScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F1E35),
+            color: const Color(0x14FFFFFF),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-                color: const Color(0xFF2563EB).withOpacity(0.3)),
+                color: const Color(0xFFFF6B57).withOpacity(0.3)),
           ),
           child: Column(
             children: [
@@ -1267,13 +1267,13 @@ class _ResultScreenState extends State<ResultScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Icon(Icons.help_outline_rounded,
-                          color: Color(0xFF2563EB), size: 16),
+                          color: Color(0xFFFF6B57), size: 16),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           q,
-                          style: GoogleFonts.inter(
-                            color: Colors.white70,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xFFE9DEC8),
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -1290,7 +1290,7 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   Widget _buildTicketButtons() {
-    const green = Color(0xFF16A34A);
+    const green = Color(0xFF5ED39A);
     return Column(
       children: [
         GestureDetector(
@@ -1303,9 +1303,9 @@ class _ResultScreenState extends State<ResultScreen>
               gradient: _ticketCreated
                   ? null
                   : const LinearGradient(
-                      colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                      colors: [Color(0xFFFF6B57), Color(0xFFE85A46)],
                     ),
-              color: _ticketCreated ? const Color(0xFF0F1E35) : null,
+              color: _ticketCreated ? const Color(0x14FFFFFF) : null,
               borderRadius: BorderRadius.circular(14),
               border: _ticketCreated
                   ? Border.all(color: green.withOpacity(0.4))
@@ -1314,7 +1314,7 @@ class _ResultScreenState extends State<ResultScreen>
                   ? null
                   : [
                       BoxShadow(
-                        color: const Color(0xFF2563EB).withOpacity(0.35),
+                        color: const Color(0xFFFF6B57).withOpacity(0.35),
                         blurRadius: 20,
                         offset: const Offset(0, 6),
                       ),
@@ -1327,7 +1327,7 @@ class _ResultScreenState extends State<ResultScreen>
                   _ticketCreated
                       ? Icons.check_circle_rounded
                       : Icons.confirmation_number_rounded,
-                  color: _ticketCreated ? green : Colors.white,
+                  color: _ticketCreated ? green : Color(0xFFFFF8EC),
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -1335,8 +1335,8 @@ class _ResultScreenState extends State<ResultScreen>
                   _ticketCreated
                       ? 'Ticket created successfully'
                       : 'Create Support Ticket',
-                  style: GoogleFonts.inter(
-                    color: _ticketCreated ? green : Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _ticketCreated ? green : Color(0xFFFFF8EC),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1354,13 +1354,13 @@ class _ResultScreenState extends State<ResultScreen>
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2563EB)),
+                border: Border.all(color: const Color(0xFFFF6B57)),
               ),
               child: Center(
                 child: Text(
                   'View in My Tickets',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF60A5FA),
+                  style: GoogleFonts.plusJakartaSans(
+                    color: const Color(0xFFFF8A77),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1381,14 +1381,14 @@ class _ResultScreenState extends State<ResultScreen>
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            color: const Color(0xFF2563EB),
+            color: const Color(0xFFFF6B57),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Center(
             child: Text(
               num,
-              style: GoogleFonts.inter(
-                color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                color: Color(0xFFFFF8EC),
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -1402,15 +1402,15 @@ class _ResultScreenState extends State<ResultScreen>
             children: [
               Text(
                 title,
-                style: GoogleFonts.inter(
-                  color: Colors.white,
+                style: GoogleFonts.plusJakartaSans(
+                  color: Color(0xFFFFF8EC),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
                 subtitle,
-                style: GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+                style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12),
               ),
             ],
           ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../design/glass.dart';
 import '../../design/logo.dart';
 import '../../design/tokens.dart';
+import '../../design/motion_gate.dart';
 import '../../screens/splash_screen.dart' show openTriageMode;
 import '../resolve/cases_screen.dart';
 import '../resolve/cases_store.dart';
@@ -156,10 +157,14 @@ class _TopBar extends StatelessWidget {
               Navigator.pop(sheet);
               showSettingsSheet(context);
             }),
-            _MenuRow(Icons.business_center_outlined, 'Company triage mode', 'For support teams', () {
-              Navigator.pop(sheet);
-              openTriageMode(context);
-            }),
+            Builder(
+              builder: (row) => _MenuRow(Icons.business_center_outlined, 'Company triage mode', 'For support teams', () {
+                // The reveal grows from this row; the sheet slides away under it.
+                final origin = globalCenterOf(row);
+                Navigator.pop(sheet);
+                openTriageMode(context, origin: origin);
+              }),
+            ),
           ]),
         ),
       ),

@@ -64,8 +64,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           FadeSlideIn(
             child: Text('Settings',
-                style: GoogleFonts.inter(
-                    color: Colors.white,
+                style: GoogleFonts.plusJakartaSans(
+                    color: Color(0xFFFFF8EC),
                     fontSize: 26,
                     fontWeight: FontWeight.w800)),
           ),
@@ -85,10 +85,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _url,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
-                    style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+                    style: GoogleFonts.plusJakartaSans(color: Color(0xFFFFF8EC), fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'http://192.168.1.5:8000',
-                      hintStyle: GoogleFonts.inter(
+                      hintStyle: GoogleFonts.plusJakartaSans(
                           color: Colors.white24, fontSize: 13),
                       filled: true,
                       fillColor: Pal.bg,
@@ -112,8 +112,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'On a real phone use your laptop\'s Wi-Fi IP (not 127.0.0.1) or a tunnel URL.',
-                    style: GoogleFonts.inter(
-                        color: Colors.white38, fontSize: 11, height: 1.5),
+                    style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xB3E9DEC8), fontSize: 11, height: 1.5),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -128,8 +128,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text('Save & test',
-                              style: GoogleFonts.inter(
-                                  color: Colors.white,
+                              style: GoogleFonts.plusJakartaSans(
+                                  color: Color(0xFFFFF8EC),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700)),
                         ),
@@ -163,15 +163,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Expanded(
                         child: Text(
                           'Cases below this confidence go to a human agent instead of being auto-routed.',
-                          style: GoogleFonts.inter(
-                              color: Colors.white54,
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFE9DEC8),
                               fontSize: 12,
                               height: 1.5),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Text('${(threshold * 100).round()}%',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                               color: Pal.amber,
                               fontSize: 24,
                               fontWeight: FontWeight.w800)),
@@ -197,11 +197,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('More automation',
-                          style: GoogleFonts.inter(
-                              color: Colors.white30, fontSize: 10)),
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xB3E9DEC8), fontSize: 10)),
                       Text('More human review',
-                          style: GoogleFonts.inter(
-                              color: Colors.white30, fontSize: 10)),
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xB3E9DEC8), fontSize: 10)),
                     ],
                   ),
                 ],
@@ -223,8 +223,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Expanded(
                         child: Text('Enable microphone button',
-                            style: GoogleFonts.inter(
-                                color: Colors.white70, fontSize: 13)),
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Color(0xFFE9DEC8), fontSize: 13)),
                       ),
                       Switch(
                         value: s.voiceEnabled,
@@ -239,8 +239,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Expanded(
                         child: Text('Speaking language',
-                            style: GoogleFonts.inter(
-                                color: Colors.white70, fontSize: 13)),
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Color(0xFFE9DEC8), fontSize: 13)),
                       ),
                       DropdownButton<String>(
                         value: _locales.containsKey(s.voiceLocale)
@@ -248,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : 'en_IN',
                         dropdownColor: Pal.card,
                         underline: const SizedBox.shrink(),
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.plusJakartaSans(
                             color: Pal.lightBlue,
                             fontSize: 13,
                             fontWeight: FontWeight.w600),
@@ -269,8 +269,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Speech recognition uses your phone\'s built-in engine, so available languages depend on the device.',
-                      style: GoogleFonts.inter(
-                          color: Colors.white30, fontSize: 11, height: 1.5),
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xB3E9DEC8), fontSize: 11, height: 1.5),
                     ),
                   ),
                 ],
@@ -325,12 +325,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 Text('HTH Smart Support Intelligence · v1.0.0',
-                    style: GoogleFonts.inter(
-                        color: Colors.white30, fontSize: 11)),
+                    style: GoogleFonts.plusJakartaSans(
+                        color: Color(0xB3E9DEC8), fontSize: 11)),
                 const SizedBox(height: 4),
                 Text('Team HTH · Abhijith Reddy · Harsha Vardhan · Surya Shah',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.plusJakartaSans(
                         color: Colors.white24, fontSize: 10)),
               ],
             ),
@@ -353,7 +353,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(width: 8),
             Text('Checking…',
-                style: GoogleFonts.inter(color: Colors.white54, fontSize: 12)),
+                style: GoogleFonts.plusJakartaSans(color: Color(0xFFE9DEC8), fontSize: 12)),
           ],
         );
       case _Conn.ok:
@@ -363,7 +363,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Icon(Icons.check_circle_rounded, color: Pal.green, size: 18),
             const SizedBox(width: 6),
             Text('Connected',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.plusJakartaSans(
                     color: Pal.green,
                     fontSize: 12,
                     fontWeight: FontWeight.w700)),
@@ -376,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Icon(Icons.error_rounded, color: Pal.red, size: 18),
             const SizedBox(width: 6),
             Text('Cannot reach server',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.plusJakartaSans(
                     color: Pal.red,
                     fontSize: 12,
                     fontWeight: FontWeight.w700)),
@@ -404,8 +404,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(icon, color: c, size: 16),
               const SizedBox(width: 8),
               Text(title,
-                  style: GoogleFonts.inter(
-                      color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFFFF8EC),
                       fontSize: 13,
                       fontWeight: FontWeight.w700)),
             ],
@@ -440,13 +440,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: GoogleFonts.inter(
-                          color: Colors.white,
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFFFF8EC),
                           fontSize: 13,
                           fontWeight: FontWeight.w600)),
                   Text(sub,
-                      style: GoogleFonts.inter(
-                          color: Colors.white38, fontSize: 11)),
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xB3E9DEC8), fontSize: 11)),
                 ],
               ),
             ),
@@ -461,7 +461,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, style: GoogleFonts.inter(color: Colors.white)),
+        content: Text(msg, style: GoogleFonts.plusJakartaSans(color: Color(0xFFFFF8EC))),
         backgroundColor: Pal.green,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -476,9 +476,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Pal.card,
         title: Text('Clear all tickets?',
-            style: GoogleFonts.inter(color: Colors.white)),
+            style: GoogleFonts.plusJakartaSans(color: Color(0xFFFFF8EC))),
         content: Text('This cannot be undone.',
-            style: GoogleFonts.inter(color: Colors.white54)),
+            style: GoogleFonts.plusJakartaSans(color: Color(0xFFE9DEC8))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

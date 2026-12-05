@@ -84,14 +84,14 @@ class DashboardScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Agent Dashboard',
-                          style: GoogleFonts.inter(
-                              color: Colors.white,
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xFFFFF8EC),
                               fontSize: 26,
                               fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text('Live view of tickets on this device',
-                          style: GoogleFonts.inter(
-                              color: Colors.white38, fontSize: 13)),
+                          style: GoogleFonts.plusJakartaSans(
+                              color: Color(0xB3E9DEC8), fontSize: 13)),
                     ],
                   ),
                 ),
@@ -104,7 +104,7 @@ class DashboardScreen extends StatelessWidget {
                     border: Border.all(color: Pal.purple.withOpacity(0.4)),
                   ),
                   child: Text('AGENT VIEW',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.plusJakartaSans(
                           color: Pal.purple,
                           fontSize: 10,
                           fontWeight: FontWeight.w800)),
@@ -151,8 +151,8 @@ class DashboardScreen extends StatelessWidget {
                 Pal.purple,
                 deptSorted.isEmpty
                     ? Text('No open tickets',
-                        style: GoogleFonts.inter(
-                            color: Colors.white38, fontSize: 12))
+                        style: GoogleFonts.plusJakartaSans(
+                            color: Color(0xB3E9DEC8), fontSize: 12))
                     : Column(
                         children: [
                           for (final e in deptSorted)
@@ -186,8 +186,8 @@ class DashboardScreen extends StatelessWidget {
                   const Icon(Icons.flag_rounded, color: Pal.red, size: 16),
                   const SizedBox(width: 8),
                   Text('Needs attention',
-                      style: GoogleFonts.inter(
-                          color: Colors.white,
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFFFF8EC),
                           fontSize: 15,
                           fontWeight: FontWeight.w700)),
                 ],
@@ -197,7 +197,7 @@ class DashboardScreen extends StatelessWidget {
             if (attention.isEmpty)
               Text('All caught up',
                   style:
-                      GoogleFonts.inter(color: Colors.white38, fontSize: 12))
+                      GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12))
             else
               for (int i = 0; i < attention.take(4).length; i++)
                 FadeSlideIn(
@@ -245,16 +245,16 @@ class DashboardScreen extends StatelessWidget {
                   child: Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                          color: Colors.white54, fontSize: 11)),
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFE9DEC8), fontSize: 11)),
                 ),
               ],
             ),
             CountUp(
               value: value,
               suffix: suffix,
-              style: GoogleFonts.inter(
-                  color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                  color: Color(0xFFFFF8EC),
                   fontSize: 30,
                   fontWeight: FontWeight.w800),
             ),
@@ -281,8 +281,8 @@ class DashboardScreen extends StatelessWidget {
               Icon(icon, color: c, size: 16),
               const SizedBox(width: 8),
               Text(title,
-                  style: GoogleFonts.inter(
-                      color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFFFF8EC),
                       fontSize: 13,
                       fontWeight: FontWeight.w700)),
             ],
@@ -304,7 +304,7 @@ class DashboardScreen extends StatelessWidget {
             child: Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(color: Colors.white70, fontSize: 12)),
+                style: GoogleFonts.plusJakartaSans(color: Color(0xFFE9DEC8), fontSize: 12)),
           ),
           Expanded(
             child: LayoutBuilder(
@@ -337,8 +337,8 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text('$value',
-              style: GoogleFonts.inter(
-                  color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                  color: Color(0xFFFFF8EC),
                   fontSize: 12,
                   fontWeight: FontWeight.w700)),
         ],
@@ -390,8 +390,8 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text('$k ${urg[k] ?? 0}',
-                      style: GoogleFonts.inter(
-                          color: Colors.white54, fontSize: 11)),
+                      style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFE9DEC8), fontSize: 11)),
                 ],
               ),
           ],
@@ -426,16 +426,16 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text('No tickets to analyse yet',
-              style: GoogleFonts.inter(
-                  color: Colors.white,
+              style: GoogleFonts.plusJakartaSans(
+                  color: Color(0xFFFFF8EC),
                   fontSize: 16,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             'Create a ticket from the Home tab, or load sample tickets to preview the dashboard.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-                color: Colors.white38, fontSize: 12, height: 1.5),
+            style: GoogleFonts.plusJakartaSans(
+                color: Color(0xB3E9DEC8), fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 18),
           Pressable(
@@ -448,8 +448,8 @@ class DashboardScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('Load sample tickets',
-                  style: GoogleFonts.inter(
-                      color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFFFF8EC),
                       fontSize: 13,
                       fontWeight: FontWeight.w700)),
             ),

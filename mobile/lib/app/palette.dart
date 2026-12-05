@@ -4,16 +4,16 @@ class Pal {
   Pal._();
   static const Color bg = Color(0xFF121B45);
   static const Color nav = Color(0xFF0B1230);
-  static const Color card = Color(0xFF1B2552);
-  static const Color border = Color(0xFF26325F);
+  static const Color card = Color(0x14FFFFFF);
+  static const Color border = Color(0x24FFFFFF);
   static const Color blue = Color(0xFFFF6B57); // coral (name kept for old screens)
   static const Color lightBlue = Color(0xFFFF8A77);
-  static const Color green = Color(0xFF16A34A);
-  static const Color red = Color(0xFFDC2626);
-  static const Color orange = Color(0xFFEA580C);
-  static const Color amber = Color(0xFFD97706);
-  static const Color purple = Color(0xFF7C3AED);
-  static const Color teal = Color(0xFF0891B2);
+  static const Color green = Color(0xFF5ED39A);
+  static const Color red = Color(0xFFFF7B8A);
+  static const Color orange = Color(0xFFFF8A77);
+  static const Color amber = Color(0xFFF5BE5B);
+  static const Color purple = Color(0xFFE9DEC8);
+  static const Color teal = Color(0xFF9DB7E0);
 
   static Color urgency(String u) {
     switch (u.toUpperCase()) {

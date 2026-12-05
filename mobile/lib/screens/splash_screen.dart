@@ -6,17 +6,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../design/background.dart';
 import '../design/logo.dart';
+import '../design/motion_gate.dart';
 import '../design/tokens.dart';
 import '../features/home/home_shell.dart';
 import 'main_shell.dart';
 import 'onboarding_screen.dart';
 
 /// Old entry point, kept for the "Company triage mode" link.
-Future<void> openTriageMode(BuildContext context) async {
+/// [origin]: where the reveal grows from (what was tapped), in screen coordinates.
+Future<void> openTriageMode(BuildContext context, {Offset? origin}) async {
   final prefs = await SharedPreferences.getInstance();
   final seen = prefs.getBool('onboarded') ?? false;
   if (!context.mounted) return;
-  Navigator.of(context).push(MaterialPageRoute(
+  MainShell.tab.value = 0;
+  Navigator.of(context).push(ModeSwitchRoute(
+    origin: origin,
     builder: (_) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: seen ? const MainShell() : const OnboardingScreen(),
@@ -44,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Stack(children: [
-      const HomeShell(),
+      const SnapshotWhileMoving(child: HomeShell()),
       if (_splash)
         Positioned.fill(
           // Material gives the splash text the app's text style.

@@ -28,56 +28,56 @@ class _ProcessingScreenState extends State<ProcessingScreen>
       icon: Icons.cleaning_services_rounded,
       label: 'Preprocessing text',
       detail: 'Language detection, normalizing, tokenizing...',
-      color: Color(0xFF6366F1),
+      color: Color(0xFFFF8A77),
       duration: 600,
     ),
     _AnalysisStep(
       icon: Icons.psychology_rounded,
       label: 'Detecting intent',
       detail: 'Matching 11 intent categories...',
-      color: Color(0xFF2563EB),
+      color: Color(0xFFFF6B57),
       duration: 700,
     ),
     _AnalysisStep(
       icon: Icons.layers_rounded,
       label: 'Identifying issues',
       detail: 'Multi-label classification in progress...',
-      color: Color(0xFF0891B2),
+      color: Color(0xFF9DB7E0),
       duration: 700,
     ),
     _AnalysisStep(
       icon: Icons.label_important_rounded,
       label: 'Extracting entities',
       detail: 'spaCy NER + regex pattern matching...',
-      color: Color(0xFF059669),
+      color: Color(0xFF5ED39A),
       duration: 600,
     ),
     _AnalysisStep(
       icon: Icons.warning_amber_rounded,
       label: 'Evaluating urgency',
       detail: 'Scoring severity and priority level...',
-      color: Color(0xFFD97706),
+      color: Color(0xFFF5BE5B),
       duration: 500,
     ),
     _AnalysisStep(
       icon: Icons.sentiment_dissatisfied_rounded,
       label: 'Analysing sentiment',
       detail: 'VADER sentiment analysis running...',
-      color: Color(0xFFDB2777),
+      color: Color(0xFFFF8A77),
       duration: 500,
     ),
     _AnalysisStep(
       icon: Icons.alt_route_rounded,
       label: 'Computing confidence',
       detail: 'Calibrating prediction probabilities...',
-      color: Color(0xFF7C3AED),
+      color: Color(0xFFE9DEC8),
       duration: 500,
     ),
     _AnalysisStep(
       icon: Icons.corporate_fare_rounded,
       label: 'Routing to departments',
       detail: 'Assigning departments and explanations...',
-      color: Color(0xFF2563EB),
+      color: Color(0xFFFF6B57),
       duration: 600,
     ),
   ];
@@ -166,7 +166,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF060E1E),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -203,23 +203,23 @@ class _ProcessingScreenState extends State<ProcessingScreen>
               transform: GradientRotation(_orbAnim.value * 6.28),
               colors: _hasError
                   ? const [
-                      Color(0xFFDC2626),
-                      Color(0xFF7F1D1D),
-                      Color(0xFFDC2626),
+                      Color(0xFFFF7B8A),
+                      Color(0x33FF7B8A),
+                      Color(0xFFFF7B8A),
                     ]
                   : const [
-                      Color(0xFF2563EB),
-                      Color(0xFF6366F1),
-                      Color(0xFF0891B2),
-                      Color(0xFF059669),
-                      Color(0xFF2563EB),
+                      Color(0xFFFF6B57),
+                      Color(0xFFFF8A77),
+                      Color(0xFF9DB7E0),
+                      Color(0xFF5ED39A),
+                      Color(0xFFFF6B57),
                     ],
             ),
             boxShadow: [
               BoxShadow(
                 color: (_hasError
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFF2563EB))
+                        ? const Color(0xFFFF7B8A)
+                        : const Color(0xFFFF6B57))
                     .withOpacity(0.4),
                 blurRadius: 24,
                 spreadRadius: 2,
@@ -229,14 +229,14 @@ class _ProcessingScreenState extends State<ProcessingScreen>
           child: Container(
             margin: const EdgeInsets.all(4),
             decoration: const BoxDecoration(
-              color: Color(0xFF060E1E),
+              color: Color(0xFF0B1230),
               shape: BoxShape.circle,
             ),
             child: Icon(
               _hasError
                   ? Icons.cloud_off_rounded
                   : Icons.auto_awesome_rounded,
-              color: Colors.white,
+              color: Color(0xFFFFF8EC),
               size: 28,
             ),
           ),
@@ -269,8 +269,8 @@ class _ProcessingScreenState extends State<ProcessingScreen>
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              color: Colors.white,
+            style: GoogleFonts.plusJakartaSans(
+              color: Color(0xFFFFF8EC),
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
@@ -279,7 +279,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
           Text(
             sub,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+            style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 12),
           ),
         ],
       ),
@@ -291,23 +291,23 @@ class _ProcessingScreenState extends State<ProcessingScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1E35),
+        color: const Color(0x14FFFFFF),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF1E3A5F)),
+        border: Border.all(color: const Color(0x24FFFFFF)),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.format_quote_rounded,
-            color: Color(0xFF2563EB),
+            color: Color(0xFFFF6B57),
             size: 14,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               widget.query,
-              style: GoogleFonts.inter(
-                color: Colors.white60,
+              style: GoogleFonts.plusJakartaSans(
+                color: Color(0xFFE9DEC8),
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
@@ -340,12 +340,12 @@ class _ProcessingScreenState extends State<ProcessingScreen>
               decoration: BoxDecoration(
                 color: isActive
                     ? step.color.withOpacity(0.08)
-                    : const Color(0xFF0F1E35),
+                    : const Color(0x14FFFFFF),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isActive
                       ? step.color.withOpacity(0.4)
-                      : const Color(0xFF1E3A5F),
+                      : const Color(0x24FFFFFF),
                   width: isActive ? 1.5 : 1,
                 ),
               ),
@@ -357,16 +357,16 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                     height: 34,
                     decoration: BoxDecoration(
                       color: isDone
-                          ? const Color(0xFF16A34A).withOpacity(0.15)
+                          ? const Color(0xFF5ED39A).withOpacity(0.15)
                           : isActive
                               ? step.color.withOpacity(0.15)
-                              : const Color(0xFF1E3A5F),
+                              : const Color(0x24FFFFFF),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: isDone
                         ? const Icon(
                             Icons.check_rounded,
-                            color: Color(0xFF16A34A),
+                            color: Color(0xFF5ED39A),
                             size: 16,
                           )
                         : isActive
@@ -386,10 +386,10 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                       children: [
                         Text(
                           step.label,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.plusJakartaSans(
                             color: (isDone || isActive)
-                                ? Colors.white
-                                : Colors.white38,
+                                ? Color(0xFFFFF8EC)
+                                : Color(0xB3E9DEC8),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -398,9 +398,9 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                           const SizedBox(height: 2),
                           Text(
                             isDone ? '✓ Complete' : step.detail,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.plusJakartaSans(
                               color: isDone
-                                  ? const Color(0xFF16A34A)
+                                  ? const Color(0xFF5ED39A)
                                   : step.color.withOpacity(0.8),
                               fontSize: 9.5,
                             ),
@@ -440,23 +440,23 @@ class _ProcessingScreenState extends State<ProcessingScreen>
       padding: const EdgeInsets.symmetric(vertical: 12),
       margin: const EdgeInsets.only(top: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFF16A34A).withOpacity(0.15),
+        color: const Color(0xFF5ED39A).withOpacity(0.15),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF16A34A).withOpacity(0.4)),
+        border: Border.all(color: const Color(0xFF5ED39A).withOpacity(0.4)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(
             Icons.check_circle_rounded,
-            color: Color(0xFF16A34A),
+            color: Color(0xFF5ED39A),
             size: 16,
           ),
           const SizedBox(width: 8),
           Text(
             'Analysis complete, loading results',
-            style: GoogleFonts.inter(
-              color: const Color(0xFF16A34A),
+            style: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFF5ED39A),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -467,7 +467,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
   }
 
   Widget _buildErrorCard() {
-    const red = Color(0xFFDC2626);
+    const red = Color(0xFFFF7B8A);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 4),
@@ -487,7 +487,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
               Expanded(
                 child: Text(
                   'Cannot reach the AI server',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.plusJakartaSans(
                     color: red,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -501,8 +501,8 @@ class _ProcessingScreenState extends State<ProcessingScreen>
             'Server: ${ApiService.baseUrl}\n'
             'Make sure the backend is running, and on a real phone set the '
             'Backend URL in Settings (laptop IP or tunnel link, not 127.0.0.1).',
-            style: GoogleFonts.inter(
-              color: Colors.white54,
+            style: GoogleFonts.plusJakartaSans(
+              color: Color(0xFFE9DEC8),
               fontSize: 11,
               height: 1.5,
             ),
@@ -513,7 +513,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
               _errorDetail.length > 110
                   ? '${_errorDetail.substring(0, 110)}…'
                   : _errorDetail,
-              style: GoogleFonts.inter(color: Colors.white24, fontSize: 10),
+              style: GoogleFonts.plusJakartaSans(color: Colors.white24, fontSize: 10),
             ),
           ],
           const SizedBox(height: 12),
@@ -525,14 +525,14 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB),
+                      color: const Color(0xFFFF6B57),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
                       child: Text(
                         'Retry',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFFFF8EC),
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
@@ -549,13 +549,13 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF1E3A5F)),
+                      border: Border.all(color: const Color(0x24FFFFFF)),
                     ),
                     child: Center(
                       child: Text(
                         'Back',
-                        style: GoogleFonts.inter(
-                          color: Colors.white70,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Color(0xFFE9DEC8),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),

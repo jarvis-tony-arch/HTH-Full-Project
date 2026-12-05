@@ -15,12 +15,15 @@ import 'features/reviews/history_store.dart';
 import 'features/reviews/settings_sheet.dart';
 import 'features/reviews/rtheme.dart';
 import 'design/background.dart';
+import 'design/motion_gate.dart';
+import 'design/perf_log.dart';
 import 'features/account/account_store.dart';
 import 'features/reviews/watch_runner.dart';
 import 'features/reviews/watch_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PerfLog.start();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -64,6 +67,7 @@ class HTHApp extends StatelessWidget {
       ],
       child: ShareListener(child: MaterialApp(
         navigatorKey: appNavigatorKey,
+        navigatorObservers: [MotionGate.observer],
         title: 'HTH',
         debugShowCheckedModeBanner: false,
         scrollBehavior: const SmoothScroll(),

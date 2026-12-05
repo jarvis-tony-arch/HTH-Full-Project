@@ -36,12 +36,12 @@ class TicketDetailScreen extends StatelessWidget {
 
     if (found.isEmpty) {
       return Scaffold(
-        backgroundColor: Pal.bg,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
-            backgroundColor: Pal.bg, foregroundColor: Colors.white),
+            backgroundColor: Colors.transparent, foregroundColor: Color(0xFFFFF8EC)),
         body: Center(
           child: Text('Ticket not found',
-              style: GoogleFonts.inter(color: Colors.white54)),
+              style: GoogleFonts.plusJakartaSans(color: Color(0xFFE9DEC8))),
         ),
       );
     }
@@ -53,7 +53,7 @@ class TicketDetailScreen extends StatelessWidget {
         t.issues.isNotEmpty && t.issues.length == t.departments.length;
 
     return Scaffold(
-      backgroundColor: Pal.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -94,8 +94,8 @@ class TicketDetailScreen extends StatelessWidget {
                           const SizedBox(height: 10),
                           Text(
                             t.rawQuery,
-                            style: GoogleFonts.inter(
-                                color: Colors.white70,
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Color(0xFFE9DEC8),
                                 fontSize: 13,
                                 height: 1.6,
                                 fontStyle: FontStyle.italic),
@@ -116,8 +116,8 @@ class TicketDetailScreen extends StatelessWidget {
                           const SizedBox(height: 10),
                           Text(
                             t.aiSummary,
-                            style: GoogleFonts.inter(
-                                color: Colors.white70,
+                            style: GoogleFonts.plusJakartaSans(
+                                color: Color(0xFFE9DEC8),
                                 fontSize: 13,
                                 height: 1.6),
                           ),
@@ -231,7 +231,7 @@ class TicketDetailScreen extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+            icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFFFFF8EC)),
             onPressed: () => Navigator.pop(context),
           ),
           Hero(
@@ -259,15 +259,15 @@ class TicketDetailScreen extends StatelessWidget {
                   t.aiTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                      color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                      color: Color(0xFFFFF8EC),
                       fontSize: 15,
                       fontWeight: FontWeight.w700),
                 ),
                 Text(
                   '${t.id} · ${timeAgo(t.createdAt)}',
                   style:
-                      GoogleFonts.inter(color: Colors.white38, fontSize: 11),
+                      GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 11),
                 ),
               ],
             ),
@@ -296,8 +296,8 @@ class TicketDetailScreen extends StatelessWidget {
         Icon(icon, color: color, size: 16),
         const SizedBox(width: 8),
         Text(text,
-            style: GoogleFonts.inter(
-                color: Colors.white,
+            style: GoogleFonts.plusJakartaSans(
+                color: Color(0xFFFFF8EC),
                 fontSize: 13,
                 fontWeight: FontWeight.w700)),
       ],
@@ -314,7 +314,7 @@ class TicketDetailScreen extends StatelessWidget {
         border: Border.all(color: c.withOpacity(0.3)),
       ),
       child: Text(text,
-          style: GoogleFonts.inter(color: c, fontSize: 12)),
+          style: GoogleFonts.plusJakartaSans(color: c, fontSize: 12)),
     );
   }
 
@@ -334,11 +334,11 @@ class TicketDetailScreen extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.plusJakartaSans(
                 color: c, fontSize: 12, fontWeight: FontWeight.w800),
           ),
           Text(label,
-              style: GoogleFonts.inter(color: Colors.white38, fontSize: 10)),
+              style: GoogleFonts.plusJakartaSans(color: Color(0xB3E9DEC8), fontSize: 10)),
         ],
       ),
     );
@@ -353,7 +353,7 @@ class TicketDetailScreen extends StatelessWidget {
         border: Border.all(color: c.withOpacity(0.4)),
       ),
       child: Text(text,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.plusJakartaSans(
               color: c, fontSize: 12, fontWeight: FontWeight.w600)),
     );
   }
@@ -371,8 +371,8 @@ class TicketDetailScreen extends StatelessWidget {
         children: [
           Expanded(
             child: Text(issue,
-                style: GoogleFonts.inter(
-                    color: Colors.white,
+                style: GoogleFonts.plusJakartaSans(
+                    color: Color(0xFFFFF8EC),
                     fontSize: 12,
                     fontWeight: FontWeight.w600)),
           ),
@@ -381,7 +381,7 @@ class TicketDetailScreen extends StatelessWidget {
           Icon(deptIcon(dept), color: c, size: 16),
           const SizedBox(width: 6),
           Text(dept,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.plusJakartaSans(
                   color: c, fontSize: 12, fontWeight: FontWeight.w700)),
         ],
       ),
@@ -403,8 +403,8 @@ class TicketDetailScreen extends StatelessWidget {
         ),
         child: Text(
           prettyStatus(s),
-          style: GoogleFonts.inter(
-            color: active ? Colors.white : c,
+          style: GoogleFonts.plusJakartaSans(
+            color: active ? Color(0xFFFFF8EC) : c,
             fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
@@ -488,7 +488,7 @@ class _StatusTimeline extends StatelessWidget {
                     ),
                     child: done
                         ? const Icon(Icons.check_rounded,
-                            color: Colors.white, size: 14)
+                            color: Color(0xFFFFF8EC), size: 14)
                         : null,
                   ),
                   Expanded(
@@ -506,8 +506,8 @@ class _StatusTimeline extends StatelessWidget {
               Text(
                 prettyStatus(_stages[i]),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  color: reached ? Colors.white : Colors.white30,
+                style: GoogleFonts.plusJakartaSans(
+                  color: reached ? Color(0xFFFFF8EC) : Color(0xB3E9DEC8),
                   fontSize: 9.5,
                   fontWeight: isCur ? FontWeight.w700 : FontWeight.w500,
                 ),
