@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "HTH: Know before you buy",
+  "short_name": "HTH",
+  "version": "1.0.0",
+  "description": "Open a product on Amazon, Flipkart, Myntra or AJIO and HTH reads the reviews for you and gives a clear verdict.",
+  "icons": {
+    "16": "icons/icon48.png",
+    "32": "icons/icon48.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon144.png"
+  },
+  "action": {
+    "default_title": "Check this product with HTH",
+    "default_icon": { "16": "icons/icon48.png", "32": "icons/icon48.png" }
+  },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["sidePanel", "scripting", "tabs", "tabGroups", "storage"],
+  "host_permissions": [
+    "https://www.amazon.in/*",
+    "https://www.flipkart.com/*",
+    "https://www.myntra.com/*",
+    "https://www.ajio.com/*",
+    "https://www.nykaa.com/*",
+    "https://www.croma.com/*",
+    "https://www.reliancedigital.in/*",
+    "https://hth-backend-5q9g.onrender.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.amazon.in/*",
+        "https://www.flipkart.com/*",
+        "https://www.myntra.com/*",
+        "https://www.ajio.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
