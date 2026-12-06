@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Someone who hasn't signed in can check [limit] different products. Checking
 /// the same product again, a check that fails, and a "Not enough reviews"
 /// answer don't use one up. The server keeps the same count against a random
-/// install id ([installId], no personal data), so clearing the app's data
-/// doesn't reset it there; this copy lets the app ask *before* reading pages.
+/// install id ([installId], no personal data); this copy lets the app ask
+/// *before* reading pages. Clearing the app's data or reinstalling makes a
+/// new install id, so it starts again at [limit]: this is a nudge to sign
+/// in, not a hard wall.
 class FreeChecks extends ChangeNotifier {
   static const limit = 3;
   static const _idKey = 'hth_install_id_v1';
