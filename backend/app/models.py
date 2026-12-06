@@ -83,3 +83,17 @@ class WatchDB(Base):
     start_price = Column(Float, nullable=True)
     baseline = Column(JSON, nullable=True)              # {problem key: share} when watching started
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+# ─── Free checks before sign-in (review analyser) ───────────────────────
+class GuestCheckDB(Base):
+    """A product checked by someone who hasn't signed in, keyed by a random
+    install id the app makes (no personal data). Three different products
+    are free; after that the app asks them to sign in."""
+    __tablename__ = "guest_checks"
+    __table_args__ = (UniqueConstraint("guest_id", "key", name="uq_guest_checks_guest_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    guest_id = Column(String(64), index=True, nullable=False)
+    key = Column(String(120), nullable=False)          # e.g. "amazon:B09N3ZNHTY"
+    checked_at = Column(DateTime, default=datetime.utcnow)

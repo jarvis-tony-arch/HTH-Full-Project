@@ -3,7 +3,7 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,7 +13,8 @@ from app.schemas import (AnalyzeReviewsRequest, AnalyzeReviewsResponse, AskRevie
 from app.services.review_analyzer import analyze_reviews
 from app.services.opinions_service import independent_opinions
 from app.services.product_matcher import match_products, search_query
-from app.services import price_service, review_qa
+from app.services import free_checks, price_service, review_qa
+from app.services.auth_service import read_token
 
 log = logging.getLogger(__name__)
 
@@ -56,13 +57,30 @@ def opinions(request: OpinionsRequest):
 
 
 @router.post("/analyze-reviews", response_model=AnalyzeReviewsResponse)
-def analyze(request: AnalyzeReviewsRequest, db: Session = Depends(get_db)):
+def analyze(request: AnalyzeReviewsRequest, db: Session = Depends(get_db),
+            authorization: str | None = Header(default=None),
+            x_hth_guest: str | None = Header(default=None)):
     """Verdict, aspects, "not as shown", trust, trend, cross-shop comparison
     and price check for the reviews the phone collected. Sync def: runs in a
-    worker thread."""
+    worker thread.
+
+    Signed in ("Authorization: Bearer <token>"): unlimited. Not signed in
+    ("X-HTH-Guest: <install id>"): free_checks.FREE_CHECKS different products,
+    then 403 with code "signin_required"."""
     payload = request.model_dump()
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    guest = None if token and read_token(token) else free_checks.guest_id(x_hth_guest)
+    key = free_checks.check_key(payload)
+    if guest and not free_checks.allowed(db, guest, key):
+        raise HTTPException(status_code=403, detail={
+            "code": "signin_required",
+            "message": f"You've used your {free_checks.FREE_CHECKS} free checks. Sign in (it's free) to keep checking.",
+            "free_checks": free_checks.FREE_CHECKS,
+        })
     result = analyze_reviews(payload)
     result["price"] = _price_check(db, payload, result)
+    if guest:
+        result["free_checks_left"] = free_checks.record(db, guest, key, free_checks.counts(result))
     return result
 
 

@@ -38,6 +38,9 @@ class AccountStore extends ChangeNotifier {
   bool busy = false;
   bool get signedIn => _token != null && account != null;
 
+  /// For other API clients that send the same sign-in (see ReviewApi.identity).
+  String? get token => signedIn ? _token : null;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();

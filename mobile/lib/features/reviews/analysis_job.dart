@@ -25,7 +25,21 @@ enum ShopSearch { searching, found, notFound, failed }
 ///  6. analyse (backend)
 class AnalysisJob extends ChangeNotifier {
   final String sharedText;
-  AnalysisJob(this.sharedText);
+
+  /// May this product ("platform:id") be checked? False once the free checks
+  /// are used up and the user hasn't signed in. Null: always.
+  final bool Function(String productKey)? mayCheck;
+
+  /// Every answer from the server, with the product key (counts free checks).
+  /// Kept on the job, so it still runs when the check finishes in the background.
+  final void Function(String productKey, Map<String, dynamic> result)? onResult;
+
+  AnalysisJob(this.sharedText, {this.mayCheck, this.onResult});
+
+  /// The free checks are used up: sign in to check this product.
+  bool needsSignIn = false;
+
+  String? get productKey => link == null ? null : '${link!.platform.name}:${link!.productId}';
 
   JobStage stage = JobStage.link;
   String? problem;
@@ -111,6 +125,13 @@ class AnalysisJob extends ChangeNotifier {
       return;
     }
     link = r.link;
+    if (mayCheck != null && !mayCheck!(productKey!)) {
+      // Ask before reading any pages, not after a minute of waiting.
+      needsSignIn = true;
+      stage = JobStage.failed;
+      _changed();
+      return;
+    }
     ReviewApi.wake();
     _cfg = await SelectorConfig.load();
     stage = JobStage.reading;
@@ -329,10 +350,14 @@ class AnalysisJob extends ChangeNotifier {
     if (kDebugMode) _saveForTests(body);
     final res = await ReviewApi.analyzeReviews(body);
     if (_disposed) return;
-    if (res == null) {
+    if (identical(res, ReviewApi.signInRequired)) {
+      needsSignIn = true;
+      stage = JobStage.failed;
+    } else if (res == null) {
       analysisError = "We read $total reviews but couldn't reach our server to analyse them. Please check your internet and try again.";
       stage = JobStage.failed;
     } else {
+      if (productKey != null) onResult?.call(productKey!, res);
       final needSignIn = {for (final s in sources) if (s.signInWouldHelp) s.platform}.toList();
       analysis = needSignIn.isEmpty ? res : {...res, 'signin_needed': needSignIn};
       stage = JobStage.done;
@@ -352,6 +377,7 @@ class AnalysisJob extends ChangeNotifier {
 
   Future<void> retryAnalysis() async {
     analysisError = null;
+    needsSignIn = false;
     await analyse();
   }
 

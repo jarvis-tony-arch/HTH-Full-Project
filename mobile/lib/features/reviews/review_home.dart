@@ -11,6 +11,7 @@ import '../../design/tokens.dart';
 import '../home/home_shell.dart';
 import '../account/account_screen.dart';
 import '../account/account_store.dart';
+import '../account/free_checks.dart';
 import 'history_store.dart';
 import 'link_parser.dart';
 import 'result_screen.dart';
@@ -104,6 +105,7 @@ class _ReviewHomeState extends State<ReviewHome> {
                 const SizedBox(width: 4),
                 TextButton(onPressed: _paste, child: const Text('Paste link')),
               ]),
+              const FreeChecksNote(),
             ]),
           ),
         ),
@@ -127,6 +129,41 @@ class _ReviewHomeState extends State<ReviewHome> {
           Reveal(index: i++, child: const _DemoProducts()),
         ],
       ],
+    );
+  }
+}
+
+/// Not signed in: how many free checks are left, and a way to sign in.
+class FreeChecksNote extends StatelessWidget {
+  const FreeChecksNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.watch<AccountStore>().signedIn) return const SizedBox.shrink();
+    final left = context.watch<FreeChecks>().left;
+    final text = left > 0
+        ? '$left of ${FreeChecks.limit} free checks left. Sign in for unlimited checks.'
+        : "You've used your free checks. Sign in to keep checking.";
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(T.rSmall),
+          onTap: () => Navigator.of(context).push(reviewRoute(const AccountScreen())),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(left > 0 ? Icons.info_outline_rounded : Icons.lock_outline_rounded, size: 16, color: left > 0 ? T.label : T.coral400),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(text,
+                    style: TextStyle(color: left > 0 ? T.label : T.cream50, fontSize: 13, height: 1.35)),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
