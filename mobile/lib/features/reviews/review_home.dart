@@ -12,6 +12,7 @@ import '../home/home_shell.dart';
 import '../account/account_screen.dart';
 import '../account/account_store.dart';
 import '../account/free_checks.dart';
+import '../intro/first_run.dart';
 import 'history_store.dart';
 import 'link_parser.dart';
 import 'result_screen.dart';
@@ -111,6 +112,10 @@ class _ReviewHomeState extends State<ReviewHome> {
         ),
         const SizedBox(height: T.s4),
         Reveal(index: i++, child: const _HowTo()),
+        if (FirstRun.enabled && history.isEmpty) ...[
+          const SizedBox(height: T.s3),
+          Reveal(index: i++, child: const FirstCheckGuide()),
+        ],
         if ((context.watch<WatchStore?>()?.items ?? const []).isNotEmpty) ...[
           const SizedBox(height: T.s4 + 4),
           Reveal(index: i++, child: const WatchingSection()),

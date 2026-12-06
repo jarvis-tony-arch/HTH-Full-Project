@@ -14,6 +14,7 @@ import '../reviews/rtheme.dart';
 import '../reviews/settings_sheet.dart';
 import '../account/account_screen.dart';
 import '../account/account_store.dart';
+import '../intro/first_run.dart';
 
 /// Home: top bar, three tabs (Check · History · Get help) and the floating
 /// glass bottom bar. Tabs keep their state; switching cross-fades.
@@ -153,6 +154,11 @@ class _TopBar extends StatelessWidget {
               Navigator.pop(sheet);
               Navigator.of(context).push(reviewRoute(const AccountScreen()));
             }),
+            if (FirstRun.enabled)
+              _MenuRow(Icons.help_outline_rounded, 'How HTH works', 'See the intro again', () {
+                Navigator.pop(sheet);
+                showIntro(context);
+              }),
             _MenuRow(Icons.tune_rounded, 'Settings', 'Demo mode, server, history', () {
               Navigator.pop(sheet);
               showSettingsSheet(context);

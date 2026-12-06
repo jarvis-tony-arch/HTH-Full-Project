@@ -13,6 +13,7 @@ import 'verdict_hero.dart';
 import 'rtheme.dart';
 import '../../design/glass.dart';
 import '../../design/tokens.dart';
+import '../intro/first_run.dart';
 
 /// Share → one result screen, top to bottom, in plain words.
 class ResultScreen extends StatelessWidget {
@@ -39,6 +40,7 @@ class ResultScreen extends StatelessWidget {
     final points = keyPoints(result);
     final cards = <Widget>[
       a(VerdictHero(result: result, demo: demo)),
+      if (FirstRun.enabled && !noVerdict) FirstResultTips(ask: AskCard.shows(result)),
       if (points.isNotEmpty) a(KeyPointsCard(points: points)),
       a(ProductHeaderCard(product: _m('product'))),
       if (!demo && (result['signin_needed'] as List?)?.isNotEmpty == true) a(_SignInForMore(result: result)),

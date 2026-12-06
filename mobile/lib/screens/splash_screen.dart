@@ -9,6 +9,7 @@ import '../design/logo.dart';
 import '../design/motion_gate.dart';
 import '../design/tokens.dart';
 import '../features/home/home_shell.dart';
+import '../features/intro/first_run.dart';
 import 'main_shell.dart';
 import 'onboarding_screen.dart';
 
@@ -57,6 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
             child: SplashOverlay(onDone: () {
               AppIntro.ready.value = true;
               if (mounted) setState(() => _splash = false);
+              FirstRun.showIfNew(context); // first-time intro (features/intro/first_run.dart)
             }),
           ),
         ),
