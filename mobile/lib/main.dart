@@ -18,6 +18,8 @@ import 'design/background.dart';
 import 'design/motion_gate.dart';
 import 'design/perf_log.dart';
 import 'features/account/account_store.dart';
+import 'features/account/free_checks.dart';
+import 'features/reviews/review_api.dart';
 import 'features/reviews/watch_runner.dart';
 import 'features/reviews/watch_store.dart';
 
@@ -39,18 +41,25 @@ Future<void> main() async {
   await watches.load();
   final account = AccountStore(history, watches);
   await account.load();
+  final free = FreeChecks();
+  await free.load();
+  ReviewApi.identity = () => {
+        'X-HTH-Guest': free.installId,
+        if (account.token != null) 'Authorization': 'Bearer ${account.token}',
+      };
   await initWatching();
   // Keep the daily check scheduled exactly while something is watched.
   watches.addListener(() => scheduleWatchChecks(watches.items.isNotEmpty));
   unawaited(scheduleWatchChecks(watches.items.isNotEmpty));
-  runApp(HTHApp(history: history, account: account, watches: watches));
+  runApp(HTHApp(history: history, account: account, watches: watches, free: free));
 }
 
 class HTHApp extends StatelessWidget {
   final HistoryStore history;
   final AccountStore account;
   final WatchStore watches;
-  const HTHApp({super.key, required this.history, required this.account, required this.watches});
+  final FreeChecks free;
+  const HTHApp({super.key, required this.history, required this.account, required this.watches, required this.free});
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +72,7 @@ class HTHApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: history),
         ChangeNotifierProvider.value(value: account),
         ChangeNotifierProvider.value(value: watches),
+        ChangeNotifierProvider.value(value: free),
         ChangeNotifierProvider(create: (_) => DemoSettings()..load()),
       ],
       child: ShareListener(child: MaterialApp(

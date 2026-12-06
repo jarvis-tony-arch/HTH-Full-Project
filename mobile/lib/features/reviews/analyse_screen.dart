@@ -5,6 +5,9 @@ import '../../design/background.dart';
 import '../../design/glass.dart';
 import '../../design/haptics.dart';
 import '../../design/tokens.dart';
+import '../account/account_screen.dart';
+import '../account/account_store.dart';
+import '../account/free_checks.dart';
 import 'history_store.dart';
 import 'rtheme.dart';
 import 'analysis_job.dart';
@@ -29,7 +32,29 @@ class AnalyseScreen extends StatefulWidget {
 }
 
 class _AnalyseScreenState extends State<AnalyseScreen> {
-  late final AnalysisJob job = AnalysisJob(widget.sharedText);
+  late final AnalysisJob job = _makeJob();
+  bool _toldUsedUp = false;
+
+  AnalysisJob _makeJob() {
+    final account = context.read<AccountStore>();
+    final free = context.read<FreeChecks>();
+    return AnalysisJob(
+      widget.sharedText,
+      mayCheck: (key) => account.signedIn || free.allows(key),
+      onResult: (key, res) => free.noteResult(key, res, signedIn: account.signedIn),
+    );
+  }
+
+  /// Free checks used up: sign in, then carry on with this same product.
+  Future<void> _signIn() async {
+    await Navigator.of(context).push(reviewRoute(const AccountScreen()));
+    if (!mounted || !context.read<AccountStore>().signedIn) return;
+    if (job.total > 0) {
+      job.retryAnalysis(); // reviews are already read; just analyse them
+    } else {
+      Navigator.of(context).pushReplacement(reviewRoute(AnalyseScreen(sharedText: widget.sharedText)));
+    }
+  }
   final Map<PageReader, GlobalKey> _keys = {};
   bool _opened = false;
   bool _inBackground = false;
@@ -54,6 +79,10 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
           ));
       Navigator.of(context).pushReplacement(reviewRoute(ResultScreen(result: result)));
       return;
+    }
+    if (job.needsSignIn && !_toldUsedUp) {
+      _toldUsedUp = true;
+      context.read<FreeChecks>().usedUp();
     }
     setState(() {});
   }
@@ -152,6 +181,9 @@ class _AnalyseScreenState extends State<AnalyseScreen> {
   Widget _progress(BuildContext context) {
     final t = Theme.of(context).textTheme;
     if (job.stage == JobStage.failed) {
+      if (job.needsSignIn) {
+        return Padding(padding: const EdgeInsets.all(24), child: SignInToContinue(onSignIn: _signIn));
+      }
       if (job.problem != null) {
         return Padding(padding: const EdgeInsets.all(24), child: UnsupportedLink(message: job.problem!));
       }
@@ -402,6 +434,34 @@ class UnsupportedLink extends StatelessWidget {
           ,
       const SizedBox(height: 24),
       FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('OK')),
+    ]);
+  }
+}
+
+
+/// Shown instead of checking once the free checks are used up.
+class SignInToContinue extends StatelessWidget {
+  final VoidCallback onSignIn;
+  const SignInToContinue({super.key, required this.onSignIn});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      const GlassArt(Icons.lock_open_rounded),
+      const SizedBox(height: 16),
+      Text("You've used your ${FreeChecks.limit} free checks", textAlign: TextAlign.center, style: t.titleLarge),
+      const SizedBox(height: 8),
+      Text(
+        'Sign in or create a free account to keep checking products. '
+        "The products you've already checked will be saved to your account.",
+        textAlign: TextAlign.center,
+        style: t.bodyMedium,
+      ),
+      const SizedBox(height: 24),
+      PillButton('Sign in or create account', icon: Icons.arrow_forward_rounded, onPressed: onSignIn),
+      const SizedBox(height: 4),
+      TextButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Not now')),
     ]);
   }
 }

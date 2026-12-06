@@ -251,6 +251,8 @@ class AnalyzeReviewsResponse(BaseModel):
     price: Optional[Dict[str, Any]] = None
     corpus: List[Dict[str, Any]] = []
     survey: List[Dict[str, Any]] = []
+    # Not signed in: free checks left after this one (None when signed in).
+    free_checks_left: Optional[int] = None
 
 
 class AskReviewsRequest(BaseModel):
