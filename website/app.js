@@ -4,11 +4,13 @@ import { esc, safeUrl, rupees, shopLabel, verdictColor, timeAgo, keyPoints } fro
 import * as api from './shared/api.js';
 import { renderResult, toast } from './shared/result-view.js';
 
-// Where people get the app and the extension. Update when they're published.
-// Built by web-shared/make_downloads.py into website/downloads/.
+// Where people get the app and the extension: the latest GitHub release, so the
+// live site always offers the newest files. Build them with
+// web-shared/make_downloads.py and attach them to a new release.
+const RELEASE = 'https://github.com/jarvis-tony-arch/HTH-Full-Project/releases/latest/download';
 const LINKS = {
-  apk: 'downloads/HTH.apk',
-  extension: 'downloads/HTH-extension.zip',
+  apk: `${RELEASE}/HTH.apk`,
+  extension: `${RELEASE}/HTH-extension.zip`,
 };
 
 const view = document.getElementById('view');
@@ -293,8 +295,10 @@ function get() {
     <div class="glass-card note-card reveal" style="animation-delay:140ms">${icon('info')}
       <p style="margin:0">HTH is a B.Tech project, so it isn't on the Play Store or Chrome Web Store yet. That's why Android may warn about an app from outside the Play Store, and Chrome needs Developer mode. Both are safe to remove at any time.</p></div>
   </div>`;
-  // Show real file sizes.
+  // Show real file sizes (only for files on this site: GitHub doesn't allow
+  // other sites to read its headers).
   for (const [id, url] of [['apk-size', LINKS.apk], ['ext-size', LINKS.extension]]) {
+    if (/^https?:/.test(url)) continue;
     fetch(url, { method: 'HEAD' }).then((r) => {
       const n = Number(r.headers.get('content-length'));
       const el = document.getElementById(id);
