@@ -1,0 +1,6 @@
+{
+  "name": "hth-web-shared",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/", "sync": "node sync.mjs" }
+}

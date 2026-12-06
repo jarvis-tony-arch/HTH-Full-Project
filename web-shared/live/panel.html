@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Preview of the extension's side panel in a normal browser tab. A stand-in
+     for the chrome.* APIs plays back real collected reviews as if they were
+     shop pages; matching and the analysis use the live server.
+     Serve the repo root (py -m http.server) and open /web-shared/live/panel.html -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTH panel preview</title>
+  <base href="/extension/">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/result.css">
+  <link rel="stylesheet" href="sidepanel.css">
+  <style>html { max-width: 400px; margin: 0 auto; box-shadow: 0 0 0 1px rgba(255,255,255,.1); }</style>
+</head>
+<body>
+<script type="module">
+  const data = await fetch('/backend/eval/data/flipkart_ACCHGG7NBBMK5GGJ.json').then((r) => r.json());
+  const src = data.sources[0];
+  const normal = src.reviews.filter((r) => !r.sample);
+  const critical = src.reviews.filter((r) => r.sample === 'critical');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const listeners = (arr = []) => ({ addListener: (f) => arr.push(f), removeListener: (f) => arr.splice(arr.indexOf(f), 1), arr });
+  const onUpdated = listeners(), onRemoved = listeners(), onActivated = listeners(), onMessage = listeners();
+  const tabs = new Map([[1, { id: 1, active: true, windowId: 1, url: src.url, title: `${src.meta.title} | Flipkart.com` }]]);
+  let nextTab = 2;
+  const mem = {}, session = {};
+  const area = (o) => ({
+    get: async (k) => (typeof k === 'string' ? { [k]: o[k] } : { ...o }),
+    set: async (v) => void Object.assign(o, structuredClone(v)),
+    remove: async (k) => void delete o[k],
+  });
+  function play(url, action, opts) {
+    const u = new URL(url);
+    const page = Number(u.searchParams.get('page') || 1);
+    if (action === 'search') return { blocked: null, url, results: [] };
+    if (action === 'probe') return { blocked: null, ready: 'complete' };
+    if (!u.hostname.includes('flipkart')) return { blocked: null, url, meta: null, reviews: [] };
+    const list = /NEGATIVE_FIRST/.test(url) ? critical.slice((page - 1) * 10, page * 10)
+      : u.searchParams.has('sortOrder') ? normal.slice(5 + (page - 1) * 10, 5 + page * 10) : normal.slice(0, 5);
+    return { blocked: null, url, meta: opts.meta ? src.meta : null, reviews: list };
+  }
+  window.chrome = {
+    runtime: { getURL: (p) => `/extension/${p}`, onMessage, sendMessage: async () => {} },
+    storage: { local: area(mem), session: area(session) },
+    windows: { getCurrent: async () => ({ id: 1 }) },
+    tabGroups: { get: async () => ({}), update: async () => ({}) },
+    tabs: {
+      onUpdated, onRemoved, onActivated,
+      query: async () => [tabs.get(1)],
+      get: async (id) => { if (!tabs.has(id)) throw new Error('no tab'); return tabs.get(id); },
+      create: async (p) => { const t = { id: nextTab++, url: p.url, active: !!p.active, groupId: -1 }; tabs.set(t.id, t); return t; },
+      update: async (id, p) => {
+        const t = tabs.get(id); Object.assign(t, p);
+        if (p.url) setTimeout(() => { onUpdated.arr.slice().forEach((f) => f(id, { status: 'loading' }, t)); setTimeout(() => onUpdated.arr.slice().forEach((f) => f(id, { status: 'complete' }, t)), 400); }, 100);
+        return t;
+      },
+      remove: async (id) => { tabs.delete(id); onRemoved.arr.slice().forEach((f) => f(id)); },
+      group: async () => 7, ungroup: async () => {},
+    },
+    scripting: {
+      executeScript: async ({ target, files, args }) => {
+        if (files) return [{ result: null }];
+        await sleep(150);
+        const [id, action, , opts] = args;
+        return [{ result: JSON.stringify({ id, result: play(tabs.get(target.tabId).url, action, opts || {}) }) }];
+      },
+    },
+  };
+  document.body.insertAdjacentHTML('beforeend', (await fetch('sidepanel.html').then((r) => r.text())).split('<body>')[1].split('<script')[0]);
+  await import('/extension/sidepanel.js');
+</script>
+</body>
+</html>
