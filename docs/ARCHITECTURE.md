@@ -77,7 +77,7 @@ No PyTorch or transformers on Render: everything above is regex, lexicons, VADER
 
 ## Evaluation (real data only)
 
-Run from `backend/`: `venv\Scripts\python -m pytest tests -q` and `venv\Scripts\python -m eval.evaluate`. All numbers below were re-run on 2026-12-06 (commit f9ed7f8) unless marked otherwise; the project report uses these.
+Run from `backend/`: `venv\Scripts\python -m pytest tests -q` and `venv\Scripts\python -m eval.evaluate`. All numbers below were re-run on 2026-12-06 (commit 88bbc83) unless marked otherwise; the project report uses these.
 
 | What | Data | Result |
 |---|---|---|

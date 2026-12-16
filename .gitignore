@@ -1,0 +1,49 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+local.properties
+*.pem
+*.p12
+
+# Build outputs
+build/
+dist/
+.dart_tool/
+*.apk
+*.aab
+*.zip
+website/downloads/
+
+# Node
+node_modules/
+
+# Large local data (copied in by hand, not part of the repo)
+datasets/
+ml/
+saved_models/
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Private working notes (kept on disk, not published)
+CLAUDE.md
+PIVOT_PLAN.md
+REVIEW_PLAN.md
+.claude/
