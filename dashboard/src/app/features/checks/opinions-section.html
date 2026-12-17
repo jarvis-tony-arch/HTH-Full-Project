@@ -67,13 +67,15 @@
 @if (liveError(); as e) {
   <p class="error" role="alert">{{ e }}</p>
 }
-<button
-  mat-stroked-button
-  type="button"
-  class="refresh"
-  (click)="refresh()"
-  [disabled]="live().kind === 'loading'"
->
-  <mat-icon aria-hidden="true" [class.spin]="live().kind === 'loading'">refresh</mat-icon>
-  {{ live().kind === 'loading' ? 'Searching YouTube…' : 'Look for newer videos' }}
-</button>
+@if (allowRefresh()) {
+  <button
+    mat-stroked-button
+    type="button"
+    class="refresh"
+    (click)="refresh()"
+    [disabled]="live().kind === 'loading'"
+  >
+    <mat-icon aria-hidden="true" [class.spin]="live().kind === 'loading'">refresh</mat-icon>
+    {{ live().kind === 'loading' ? 'Searching YouTube…' : 'Look for newer videos' }}
+  </button>
+}

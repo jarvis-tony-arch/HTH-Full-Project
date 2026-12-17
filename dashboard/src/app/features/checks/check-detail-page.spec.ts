@@ -11,6 +11,7 @@ import { sampleChecks } from '../../testing/fixtures';
 import { storeSession, TEST_API, testEnvironment } from '../../testing/test-env';
 import { AspectChart, AspectRow } from './aspect-chart';
 import { CheckDetailPage } from './check-detail-page';
+import { CheckView } from './check-view';
 import { PriceSection } from './price-section';
 import { AskPanel } from './ask-panel';
 import { OpinionsSection } from './opinions-section';
@@ -26,6 +27,7 @@ class FakeAspectChart {
 class FakePriceSection {
   readonly result = input.required<unknown>();
   readonly checkedAt = input<Date | null>(null);
+  readonly useApi = input(true);
 }
 
 @Component({ selector: 'hth-ask-panel', template: 'ask panel' })
@@ -36,7 +38,7 @@ class FakeAskPanel {
 @Component({ selector: 'hth-opinions-section', template: 'opinions' })
 class FakeOpinionsSection {
   readonly result = input.required<unknown>();
-  readonly checkedAt = input<Date | null>(null);
+  readonly allowRefresh = input(true);
 }
 
 describe('CheckDetailPage', () => {
@@ -63,7 +65,7 @@ describe('CheckDetailPage', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
-    TestBed.overrideComponent(CheckDetailPage, {
+    TestBed.overrideComponent(CheckView, {
       remove: { imports: [AspectChart, PriceSection, AskPanel, OpinionsSection] },
       add: { imports: [FakeAspectChart, FakePriceSection, FakeAskPanel, FakeOpinionsSection] },
     });

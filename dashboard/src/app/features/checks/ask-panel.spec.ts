@@ -150,6 +150,15 @@ describe('AskPanel', () => {
     );
   });
 
+  it('does not complain when the keyboard just moves past the empty field', async () => {
+    await open();
+    const input = el.querySelector('input');
+    input?.dispatchEvent(new Event('focus'));
+    input?.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(el.textContent).not.toContain('Type a question first');
+  });
+
   it('does not send an empty question', async () => {
     await open();
     await ask('   ');

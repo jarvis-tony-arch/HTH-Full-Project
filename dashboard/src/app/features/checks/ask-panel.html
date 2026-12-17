@@ -12,6 +12,7 @@
       <input
         matInput
         [formControl]="question"
+        [errorStateMatcher]="showErrors"
         [maxlength]="maxLength"
         autocomplete="off"
         placeholder="e.g. Is the battery good?"

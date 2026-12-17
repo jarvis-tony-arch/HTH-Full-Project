@@ -239,3 +239,54 @@ the same rule as deleting a check.
 ### Bundle
 The first page is 524 kB raw (128 kB over the network). The check page chunk is 246 kB (71 kB over
 the network), and the watchlist chunk is 7 kB.
+
+## Phase 6: demo mode, polish and accessibility
+
+### Demo mode
+- **Data:** `/demo` shows `public/assets/demo-result.json`, a copy of `website/demo-result.json`.
+  That is a real analysis made by `backend/eval/build_demo.py` from reviews collected on a phone,
+  not written by hand.
+- **Access:** it needs no account and is labelled "Demo" in a banner that says where it came from
+  and that nothing is saved.
+- **What still works:** Ask works, because `/ask-reviews` needs no account and only reads the
+  reviews sent with the question.
+- **What's off, and why:**
+  - Live price history needs an account, so the demo shows the prices saved with the result.
+  - A YouTube search spends the server's daily quota, and anyone could press the button on a
+    public page, so the demo has no "Look for newer videos" button.
+- **Entry points:** "Try the demo" on the sign-in and sign-up pages. Signed-in users can open
+  `/demo` too, and its banner links back to their checks.
+- **Updating it:** the file is copied, not linked, so the dashboard builds on its own. Rerun
+  `build_demo.py` and copy the file again to update it.
+
+### Accessibility and responsive fixes
+- Keyboard focus is clearly visible on Material buttons, chips, menu items and expansion headers.
+  Material's own focus tint was too faint on the dark theme.
+- Ask shows "Type a question first" only after someone tries to ask or types, not when the keyboard
+  just moves past the field.
+- Product titles are smaller on phones (18px below 640px), so the verdict shows on the first screen.
+- `robots.txt` added, so crawlers get a real file instead of the app page.
+- Checked at 375px (phone) and desktop: no sideways scrolling on any page.
+
+### Lighthouse
+Lighthouse 12 on the production build, served locally with gzip like a real host:
+
+| Page | Form | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|---|
+| Sign in | mobile | 97 | 100 | 100 | 100 |
+| Sign in | desktop | 100 | 100 | 100 | 100 |
+| Demo | mobile | 91 | 100 | 100 | 100 |
+| Demo | desktop | 100 | 100 | 100 | 100 |
+
+Demo on mobile is the lowest: Lighthouse simulates a slow phone, and the product image comes from
+Flipkart's image server. Pages behind sign-in can't be measured without an account, but they use
+the same components as the demo.
+
+### End-to-end tests
+Two flows, as the spec asks, each on desktop and a phone:
+1. Sign-in page → "Try the demo" → the DEMO label, verdict, charts and an Ask answer.
+2. Sign in → saved checks → open a check → the price chart, with the request checked for the
+   product URL and the Bearer token.
+
+The API is mocked in the browser, so CI needs no backend or secrets. A call the test didn't expect
+fails the test. CI runs them after the build and keeps the Playwright report when they fail.

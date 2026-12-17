@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -139,8 +140,18 @@ export class AskPanel {
     this.submit();
   }
 
+  /**
+   * Show "Type a question first" only once someone tries to ask, or after
+   * typing: not just because the keyboard moved past an empty field.
+   */
+  private submitted = false;
+  protected readonly showErrors: ErrorStateMatcher = {
+    isErrorState: (control) => !!control?.invalid && (control.dirty || this.submitted),
+  };
+
   protected submit(): void {
     if (this.question.invalid) {
+      this.submitted = true;
       this.question.markAsTouched();
       return;
     }

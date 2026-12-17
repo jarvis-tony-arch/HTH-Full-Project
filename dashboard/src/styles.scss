@@ -108,6 +108,21 @@ a {
   outline-offset: 3px;
 }
 
+// Material turns the outline off on its own controls and relies on a faint
+// tint; keyboard users get the same clear ring as everywhere else.
+.mat-mdc-button-base:focus-visible,
+.mat-mdc-chip:focus-visible,
+.mat-mdc-menu-item:focus-visible {
+  outline: 2px solid var(--hth-coral400);
+  outline-offset: 2px;
+}
+
+// Inside a panel that clips its edges, so the ring sits just inside.
+.mat-expansion-panel-header:focus-visible {
+  outline: 2px solid var(--hth-coral400);
+  outline-offset: -2px;
+}
+
 // Hidden visually, still read by screen readers.
 .visually-hidden {
   position: absolute;

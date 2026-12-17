@@ -31,7 +31,10 @@ describe('PriceSection', () => {
   let backend: HttpTestingController;
   let el: HTMLElement;
 
-  async function open(result: AnalysisResult = makeResult({ price: makeSavedPrice() })) {
+  async function open(
+    result: AnalysisResult = makeResult({ price: makeSavedPrice() }),
+    useApi = true,
+  ) {
     localStorage.clear();
     storeSession();
     TestBed.configureTestingModule({
@@ -50,6 +53,7 @@ describe('PriceSection', () => {
     fixture = TestBed.createComponent(PriceSection);
     fixture.componentRef.setInput('result', result);
     fixture.componentRef.setInput('checkedAt', new Date('2026-12-11T09:30:00Z'));
+    fixture.componentRef.setInput('useApi', useApi);
     el = fixture.nativeElement as HTMLElement;
     // Not whenStable(): it would wait for the price request, which the test answers.
     TestBed.tick();
@@ -64,6 +68,14 @@ describe('PriceSection', () => {
   }
 
   afterEach(() => backend.verify());
+
+  it('uses only the saved prices when the API is off (demo)', async () => {
+    await open(makeResult({ price: makeSavedPrice() }), false);
+    TestBed.tick();
+    await fixture.whenStable();
+    backend.expectNone(historyUrl);
+    expect(el.textContent).toContain('Showing the prices saved with this check on 11 Dec 2026.');
+  });
 
   it('asks for the history by product URL and shows the judgement', async () => {
     await open();

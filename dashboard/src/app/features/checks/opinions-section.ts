@@ -65,7 +65,8 @@ export function toCards(
 })
 export class OpinionsSection {
   readonly result = input.required<AnalysisResult>();
-  readonly checkedAt = input<Date | null>(null);
+  /** false (demo): no live YouTube search, which spends the server's API quota. */
+  readonly allowRefresh = input(true);
 
   private readonly api = inject(ReviewsApi);
   private readonly destroyRef = inject(DestroyRef);

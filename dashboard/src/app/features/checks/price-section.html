@@ -64,7 +64,7 @@
 
   @if (v.source === 'saved') {
     <p class="from-saved" role="status">
-      Showing the prices saved with this check on {{ checkedAt() | date: 'd MMM y' }}.
+      {{ savedNote() }}
       @if (liveError(); as e) {
         The latest couldn't be loaded: {{ e }}
         <button mat-button (click)="retry()">Try again</button>

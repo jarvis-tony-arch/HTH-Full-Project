@@ -47,6 +47,13 @@ describe('SignInPage', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => backend.verify());
 
+  it('offers the demo to visitors without an account', async () => {
+    const el = await open();
+    const demo = el.querySelector<HTMLAnchorElement>('a.demo-link');
+    expect(demo?.textContent).toContain('Try the demo');
+    expect(demo?.getAttribute('href')).toBe('/demo');
+  });
+
   it('does not call the server while the form is invalid', async () => {
     const el = await open();
     type(el, 'email', 'not-an-email');

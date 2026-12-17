@@ -41,6 +41,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/watchlist/watchlist-page').then((m) => m.WatchlistPage),
   },
   {
+    // Open to everyone: one real result, clearly labelled as a demo.
+    path: 'demo',
+    title: 'Demo · HTH Insights',
+    loadComponent: () => import('./features/demo/demo-page').then((m) => m.DemoPage),
+  },
+  {
     path: '**',
     title: 'Page not found · HTH Insights',
     loadComponent: () => import('./shared/not-found-page').then((m) => m.NotFoundPage),

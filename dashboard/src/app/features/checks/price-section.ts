@@ -82,6 +82,12 @@ export function pickView(
   return saved;
 }
 
+const SAVED_DAY = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 const ADVICE = {
   good_time: { icon: 'thumb_up', tone: 'good' },
   wait: { icon: 'hourglass_bottom', tone: 'caution' },
@@ -100,6 +106,8 @@ export class PriceSection {
   readonly result = input.required<AnalysisResult>();
   /** When the check was made, for "saved with this check on …". */
   readonly checkedAt = input<Date | null>(null);
+  /** false (demo): only the prices saved with the check, no call to the API. */
+  readonly useApi = input(true);
 
   private readonly api = inject(APP_ENVIRONMENT).apiBaseUrl;
   private readonly productUrl = computed(() => safeExternalUrl(this.result().product.url));
@@ -109,7 +117,7 @@ export class PriceSection {
    * again if the product URL changes; undefined means "nothing to load".
    */
   protected readonly live = httpResource<PriceHistory>(() => {
-    const url = this.productUrl();
+    const url = this.useApi() ? this.productUrl() : null;
     return url ? { url: `${this.api}/products/price-history`, params: { url } } : undefined;
   });
 
@@ -135,6 +143,12 @@ export class PriceSection {
   protected readonly shop = computed(() => shopName(this.view()?.platform ?? ''));
   protected readonly money = rupees;
   protected readonly day = (iso: string) => dayLabel(dayToMs(iso));
+
+  protected readonly savedNote = computed(() => {
+    const at = this.checkedAt();
+    const day = at ? ` on ${SAVED_DAY.format(at)}` : '';
+    return `Showing the prices saved with this check${day}.`;
+  });
 
   protected retry(): void {
     this.live.reload();

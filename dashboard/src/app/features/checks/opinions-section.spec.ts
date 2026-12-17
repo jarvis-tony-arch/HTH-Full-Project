@@ -138,6 +138,20 @@ describe('OpinionsSection', () => {
     expect(el.querySelector('.videos a')?.textContent).toContain('boAt Airdopes 141 review');
   });
 
+  it('has no live search when refresh is off (demo)', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), testEnvironment],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(OpinionsSection);
+    fixture.componentRef.setInput('result', SAVED);
+    fixture.componentRef.setInput('allowRefresh', false);
+    await fixture.whenStable();
+    el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('button.refresh')).toBeNull();
+    expect(el.querySelector('.videos a')?.textContent).toContain('boAt Airdopes 141 review');
+  });
+
   it('explains checks where YouTube was not checked', async () => {
     await open(makeResult());
     expect(el.textContent).toContain("YouTube wasn't checked for this product.");

@@ -285,3 +285,42 @@ removes the item from the resource's value locally, so the list changes without 
 Material buttons put a `<mat-icon>` into an icon slot. Inside `@if/@else` with more than one node, the
 icon can't be projected there, and Angular warns. The fix: keep one icon outside the `@if` and change
 only the label.
+
+## Phase 6: demo mode, polish, accessibility and end-to-end tests
+
+### One view, two pages
+The check page's content moved into `CheckView`, a component that only takes inputs (`check`,
+`demo`). The account page (`CheckDetailPage`) adds loading, errors and delete around it, and the demo
+page (`DemoPage`) adds the DEMO banner. Both show exactly the same components, so the demo can't drift
+from the real thing. This is the usual split between a "smart" page that gets data and a
+"presentational" component that shows it.
+
+### Turning features off with inputs, not `if (demo)` everywhere
+`PriceSection` has `useApi` and `OpinionsSection` has `allowRefresh`. `CheckView` sets them from its
+`demo` input. Each section only knows "may I call the API?", not what a demo is.
+
+### Loading a static file with `httpResource`
+`httpResource(() => 'assets/demo-result.json')` loads a file shipped with the app (from `public/`).
+The interceptors only add the token and error handling to calls to the HTH API, so this request goes
+out unchanged.
+
+### `ErrorStateMatcher`
+Material shows a field's `<mat-error>` when the control is invalid and *touched*. Tabbing through an
+empty field counts as touching it, so "Type a question first" appeared before anyone tried to ask. A
+custom `ErrorStateMatcher` decides when errors show: after typing, or after an attempt to ask.
+
+### Visible focus
+`:focus-visible` (not `:focus`) gives keyboard users a ring without showing it on mouse clicks.
+Material turns the outline off on its buttons and expansion headers and uses a faint tint instead, so
+`styles.scss` puts the same coral ring back on them, inset on the expansion headers because their
+panel clips its edges.
+
+### Playwright
+- `webServer` starts `ng serve` before the tests. The development build calls `127.0.0.1:8000`,
+  and `page.route()` answers those calls from the test (`e2e/mock-api.ts`), so the tests never
+  touch a real backend.
+- Anything not mocked gets a 404 and is recorded, and each test asserts the list is empty. Other
+  sites are blocked so the tests run offline.
+- Locators use roles and accessible names (`getByRole('img', { name: /^Price from/ })`), the
+  same way a screen reader finds things. A chart without a good label would fail the test.
+- Two projects (desktop Chrome and a Pixel 7) run each flow on both layouts.

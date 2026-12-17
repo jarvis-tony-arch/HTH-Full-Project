@@ -110,6 +110,14 @@ import { hthEmail, maxTrimmedLength, notBlank } from './validators';
         Already have an account?
         <a routerLink="/signin" [queryParams]="{ returnUrl: returnUrl() ?? null }">Sign in</a>
       </p>
+
+      <div class="demo">
+        <a mat-stroked-button routerLink="/demo" class="demo-link">
+          <mat-icon aria-hidden="true">play_circle</mat-icon>
+          Try the demo
+        </a>
+        <p>See a real HTH check without an account.</p>
+      </div>
     </section>
   `,
 })
