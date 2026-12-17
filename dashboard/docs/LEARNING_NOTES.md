@@ -244,3 +244,44 @@ whole price section with a stand-in (`overrideComponent`), because it has its ow
 `Depends(current_user)` makes sign-in a requirement in one argument: FastAPI runs it before the
 route and answers 401 if it fails. `response_model=PriceHistoryOut` validates and documents the
 JSON, so `/docs` shows exactly what the dashboard receives.
+
+## Phase 5: Ask, YouTube opinions and the watchlist
+
+### Cancelling stale requests with `Subject` + `switchMap`
+Each question goes into a `Subject<string>` (a stream you push values into with `next()`). The
+pipeline `switchMap`s every question to its HTTP request. When a new question arrives, `switchMap`
+unsubscribes from the previous request, and Angular's `HttpClient` then cancels it. So a slow answer to
+an old question can never overwrite the answer to a newer one. The test checks this with
+`HttpTestingController.match()` and `request.cancelled`. `catchError` sits *inside* the `switchMap`,
+so one failed question doesn't end the whole stream.
+
+### `takeUntilDestroyed()`
+It unsubscribes automatically when the component is destroyed. With no argument it must run in an
+injection context (the constructor). Elsewhere, pass `inject(DestroyRef)`, as the opinions section
+does.
+
+### State as a union type
+`AskState` is `idle | asking | answered | failed`, each with only the data that state has. The
+template `@switch`es on `kind`, and TypeScript won't let the code read `answer` in the `asking` state.
+That's safer than four loose booleans that can disagree.
+
+### A plain `<form>` and `(submit)`
+`(ngSubmit)` only exists with `FormsModule`'s `NgForm` or a `[formGroup]`. On a plain form with a
+standalone `[formControl]`, it's just an event name nobody fires, and pressing Enter makes the browser
+submit the form and reload the page. The tests caught this. The fix is `(submit)` plus
+`event.preventDefault()`, and a test checks `defaultPrevented`.
+
+### Chained requests
+"Look for newer videos" first asks the backend for the search words (`/search-query`), then calls
+`/independent-opinions` with them: `searchQuery(product).pipe(switchMap(q => opinions(q)))`. The
+query rules stay in one place (the backend) instead of being copied into TypeScript.
+
+### `httpResource` that you can edit
+The watchlist uses `httpResource` with `defaultValue: []`. After a successful DELETE, `update()`
+removes the item from the resource's value locally, so the list changes without loading it again.
+`reload()` is the "Try again" button.
+
+### Content projection gotcha (NG8011)
+Material buttons put a `<mat-icon>` into an icon slot. Inside `@if/@else` with more than one node, the
+icon can't be projected there, and Angular warns. The fix: keep one icon outside the `@if` and change
+only the label.

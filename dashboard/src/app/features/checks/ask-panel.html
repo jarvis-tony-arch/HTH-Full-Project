@@ -1,0 +1,109 @@
+<h2 id="ask-title">Ask about this product</h2>
+
+@if (corpusSize() === 0) {
+  <p class="muted">
+    This check was saved without its reviews, so questions can't be answered here. Check the product
+    again with the HTH app or extension to ask about it.
+  </p>
+} @else {
+  <form class="ask" (submit)="onSubmit($event)" aria-labelledby="ask-title">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Your question</mat-label>
+      <input
+        matInput
+        [formControl]="question"
+        [maxlength]="maxLength"
+        autocomplete="off"
+        placeholder="e.g. Is the battery good?"
+      />
+      @if (question.hasError('maxlength')) {
+        <mat-error>At most {{ maxLength }} characters</mat-error>
+      } @else if (question.touched && question.invalid) {
+        <mat-error>Type a question first</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="state().kind === 'asking'">
+      <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+      Ask
+    </button>
+  </form>
+
+  @if (starters().length) {
+    <div class="chips" aria-label="Example questions">
+      @for (s of starters(); track s) {
+        <button mat-stroked-button type="button" (click)="askStarter(s)">{{ s }}</button>
+      }
+    </div>
+  }
+
+  <div class="result" aria-live="polite">
+    @switch (state().kind) {
+      @case ('asking') {
+        <p class="busy">
+          <mat-spinner diameter="20" aria-hidden="true" />
+          Reading {{ corpusSize() }} reviews…
+        </p>
+      }
+      @case ('failed') {
+        @if (failure(); as f) {
+          <p class="error" role="alert">
+            {{ f.message }}
+            <button mat-button type="button" (click)="retry(f.question)">Try again</button>
+          </p>
+        }
+      }
+      @case ('answered') {
+        @if (answer(); as a) {
+          <article class="answer" [class]="'status-' + a.status">
+            <p class="asked">“{{ a.question }}”</p>
+            <h3 [class]="tone()">
+              @switch (a.status) {
+                @case ('few') {
+                  <mat-icon aria-hidden="true">forum</mat-icon>
+                }
+                @case ('none') {
+                  <mat-icon aria-hidden="true">speaker_notes_off</mat-icon>
+                }
+                @case ('unclear') {
+                  <mat-icon aria-hidden="true">help</mat-icon>
+                }
+              }
+              {{ a.headline }}
+            </h3>
+            <p class="text">{{ a.answer }}</p>
+            @if (a.positive_share !== null) {
+              <div
+                class="split"
+                role="img"
+                [attr.aria-label]="
+                  percent(a.positive_share) + ' of the buyers who mention it are happy'
+                "
+              >
+                <i [style.width.%]="a.positive_share * 100"></i>
+              </div>
+            }
+            @for (line of extraLines(); track line) {
+              <p class="extra">{{ line }}</p>
+            }
+            @for (block of quoteBlocks(); track block.title) {
+              <h4>{{ block.title }}</h4>
+              @for (q of block.quotes.slice(0, 3); track $index) {
+                <blockquote [class]="block.tone">
+                  {{ q.text }} <span class="by">{{ q.rating }}★ · {{ shop(q.platform) }}</span>
+                </blockquote>
+              }
+            }
+            @if (a.status !== 'answer' && a.suggestions.length) {
+              <p class="muted">Buyers do talk about: {{ a.suggestions.join(', ') }}</p>
+            }
+            <p class="basis">{{ a.basis }}</p>
+          </article>
+        }
+      }
+    }
+  </div>
+  <p class="basis">
+    Answers are counted from the {{ corpusSize() }} reviews saved with this check and quote buyers'
+    own words. Nothing is made up.
+  </p>
+}

@@ -1,0 +1,85 @@
+<header class="head">
+  <h1>Watchlist</h1>
+  @if (watches.hasValue() && !watches.isLoading() && rows().length) {
+    <p class="count">{{ rows().length }} {{ rows().length === 1 ? 'product' : 'products' }}</p>
+  }
+</header>
+<p class="intro">
+  The HTH app re-checks these products and tells you when the price drops or buyers start reporting
+  a new problem.
+</p>
+
+@if (errorMessage(); as e) {
+  <hth-state-panel kind="error" icon="cloud_off" title="Couldn't load your watchlist" [message]="e">
+    <button mat-flat-button (click)="watches.reload()">Try again</button>
+  </hth-state-panel>
+} @else if (watches.isLoading() && !rows().length) {
+  <ul class="list" aria-busy="true" aria-label="Loading your watchlist">
+    @for (i of [1, 2, 3]; track i) {
+      <li class="skeleton"></li>
+    }
+  </ul>
+} @else if (!rows().length) {
+  <hth-state-panel
+    icon="notifications"
+    title="You're not watching anything yet"
+    message="In the HTH app, open a result and tap Watch. Watched products appear here."
+  />
+} @else {
+  <ul class="list">
+    @for (row of rows(); track row.item.key) {
+      <li class="card">
+        <div class="thumb">
+          @if (row.item.image && !failedImages().has(row.item.key)) {
+            <img
+              [src]="row.item.image"
+              alt=""
+              width="64"
+              height="64"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              (error)="imageFailed(row.item.key)"
+            />
+          } @else {
+            <mat-icon aria-hidden="true">shopping_bag</mat-icon>
+          }
+        </div>
+        <div class="body">
+          <h2>{{ row.item.title || 'Untitled product' }}</h2>
+          <p class="meta">
+            {{ row.shop }} · watching since {{ row.since | date: 'd MMM y' }}
+            @if (row.startPrice) {
+              · {{ row.startPrice }} when you started
+            }
+          </p>
+        </div>
+        <div class="actions">
+          @if (row.url) {
+            <a
+              mat-stroked-button
+              [href]="row.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="
+                'Open ' + (row.item.title || 'product') + ' on ' + row.shop + ' (new tab)'
+              "
+            >
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+              {{ row.shop }}
+            </a>
+          }
+          <button
+            mat-button
+            class="remove"
+            (click)="confirmRemove(row.item)"
+            [disabled]="removing() === row.item.key"
+            [attr.aria-label]="'Stop watching ' + (row.item.title || 'this product')"
+          >
+            <mat-icon aria-hidden="true">notifications_off</mat-icon>
+            Stop watching
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}

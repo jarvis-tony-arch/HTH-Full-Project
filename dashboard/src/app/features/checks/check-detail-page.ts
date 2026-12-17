@@ -17,6 +17,8 @@ import { AspectChart, aspectRows } from './aspect-chart';
 import { titleOf } from './check-filters';
 import { ChecksStore } from './checks-store';
 import { PriceSection } from './price-section';
+import { AskPanel } from './ask-panel';
+import { OpinionsSection } from './opinions-section';
 import { TrustSection } from './trust-section';
 
 const CONFIDENCE: Readonly<Record<string, string>> = {
@@ -39,6 +41,8 @@ const CONFIDENCE: Readonly<Record<string, string>> = {
     AspectChart,
     TrustSection,
     PriceSection,
+    AskPanel,
+    OpinionsSection,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './check-detail-page.html',

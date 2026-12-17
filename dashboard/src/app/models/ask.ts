@@ -30,8 +30,10 @@ export interface AskResponse {
   readonly positive: number;
   readonly negative: number;
   readonly neutral: number;
-  readonly figures: Readonly<Record<string, unknown>> | null;
-  readonly sizing: Readonly<Record<string, unknown>> | null;
+  /** Numbers buyers mention, e.g. battery hours: "Most say 30 to 40 hours". */
+  readonly figures: { readonly text?: string } | null;
+  /** Clothing: "4 say it runs small, 12 say true to size, 1 says it runs large". */
+  readonly sizing: { readonly text?: string } | null;
   readonly quotes: {
     readonly positive?: readonly Quote[];
     readonly negative?: readonly Quote[];

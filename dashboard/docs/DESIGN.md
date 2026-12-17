@@ -207,3 +207,35 @@ Alternative considered: a regex such as `https://.*\.web\.app`. Rejected, becaus
 Bundle: the first page is 525 kB raw (128 kB over the network), 7 kB more than Phase 3, because
 `httpResource` shares HTTP code with the first page. The detail page chunk is 261 kB (73 kB over the
 network), with the line chart parts. Both are under the budgets.
+
+## Phase 5: Ask, independent opinions and watchlist
+
+No backend changes: `/ask-reviews`, `/search-query`, `/independent-opinions` and `/me/watch` already
+had everything needed.
+
+### Ask uses the reviews saved with the check
+`/ask-reviews` answers from a `corpus` sent by the client. The dashboard sends the corpus saved inside
+the check (up to 600 reviews), so answers match what the app would have said for that check.
+Checks saved without a corpus show an explanation instead of the form, rather than guessing. The
+answer shows HTH's own honest outcomes as they come: "Too few buyers mention this", "Buyers don't talk
+about this", "unclear". The suggested topics show only when there's no direct answer. Starter
+questions use the app's `askStarters` rule (up to 4 topics with 3+ mentions, most-mentioned first).
+
+### YouTube: saved first, live on request
+Each live search costs YouTube API quota (about 100+ units of a 10,000-a-day free quota), so the page
+first shows the videos saved with the check, at no cost. "Look for newer videos" runs a live search.
+Its videos replace the saved ones only if it finds some. If YouTube isn't set up on the server
+(`configured: false`), returns an error, finds nothing, or the request fails, a message appears and the
+saved videos stay. Only `http(s)` links are shown, and they open in a new tab with
+`rel="noopener noreferrer"`. No thumbnails: they would load images from Google for every visit,
+and the titles are enough.
+
+### Watchlist: list and remove only
+As the spec says. Adding a product stays in the app, which re-checks watched products and needs the
+review baseline it collects. The page says this, and the empty state tells you where to add one.
+Removing asks for confirmation ("Stop watching?") and updates the list only after the server agrees,
+the same rule as deleting a check.
+
+### Bundle
+The first page is 524 kB raw (128 kB over the network). The check page chunk is 246 kB (71 kB over
+the network), and the watchlist chunk is 7 kB.

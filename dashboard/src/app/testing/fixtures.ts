@@ -1,5 +1,7 @@
 import { AnalysisResult, PriceInsight, SavedCheck } from '../models/analysis';
+import { AskResponse } from '../models/ask';
 import { PriceHistory } from '../models/price';
+import { WatchedProduct } from '../models/watch';
 
 /** A realistic saved result (trimmed from website/demo-result.json). */
 export function makeResult(overrides: Partial<AnalysisResult> = {}): AnalysisResult {
@@ -180,6 +182,48 @@ export function makePriceHistory(overrides: Partial<PriceHistory> = {}): PriceHi
     ],
     observations: [],
     note: 'Prices are the ones shown on the shop page when the product was checked with HTH.',
+    ...overrides,
+  };
+}
+
+/** An Ask answer from POST /ask-reviews. */
+export function makeAnswer(overrides: Partial<AskResponse> = {}): AskResponse {
+  return {
+    question: 'How is the battery?',
+    status: 'answer',
+    topic: 'battery',
+    headline: 'Mostly happy',
+    answer: '78% of buyers who mention it are happy (18 of 74 reviews mention it).',
+    mentions: 18,
+    total: 74,
+    positive_share: 0.78,
+    positive: 14,
+    negative: 4,
+    neutral: 0,
+    figures: { text: 'Buyers mention 30 to 40 hours' },
+    sizing: null,
+    quotes: {
+      positive: [{ text: 'Battery lasts all week', rating: 5, platform: 'flipkart' }],
+      negative: [{ text: 'Battery drains fast', rating: 2, platform: 'flipkart' }],
+    },
+    note: '',
+    suggestions: ['Sound quality', 'Charging'],
+    basis: "HTH only counts and quotes what buyers wrote. It doesn't guess.",
+    ...overrides,
+  };
+}
+
+export function makeWatch(overrides: Partial<WatchedProduct> = {}): WatchedProduct {
+  return {
+    key: 'flipkart:ACCHGG7NBBMK5GGJ',
+    url: 'https://www.flipkart.com/boat-airdopes-141-gen-2/p/itm619afae0c5b89?pid=ACCHGG7NBBMK5GGJ',
+    title: 'boAt Airdopes 141 Gen 2',
+    platform: 'flipkart',
+    image: '',
+    category: 'audio',
+    start_price: 999,
+    baseline: {},
+    created_at: '2026-12-10T08:00:00',
     ...overrides,
   };
 }

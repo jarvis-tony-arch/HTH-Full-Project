@@ -120,6 +120,10 @@
     }
   </section>
 
+  <section class="card" aria-labelledby="ask-title">
+    <hth-ask-panel [result]="r" />
+  </section>
+
   <section class="card" aria-labelledby="trust-title">
     <h2 id="trust-title">Can you trust these reviews?</h2>
     @if (r.trust) {
@@ -127,6 +131,10 @@
     } @else {
       <p>This check has no review-trust details.</p>
     }
+  </section>
+
+  <section class="card" aria-labelledby="opinions-title">
+    <hth-opinions-section [result]="r" [checkedAt]="checkedAt()" />
   </section>
 
   <div class="danger-zone">

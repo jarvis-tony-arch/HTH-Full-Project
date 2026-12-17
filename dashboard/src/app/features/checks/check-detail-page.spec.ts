@@ -12,6 +12,8 @@ import { storeSession, TEST_API, testEnvironment } from '../../testing/test-env'
 import { AspectChart, AspectRow } from './aspect-chart';
 import { CheckDetailPage } from './check-detail-page';
 import { PriceSection } from './price-section';
+import { AskPanel } from './ask-panel';
+import { OpinionsSection } from './opinions-section';
 
 /** jsdom has no canvas, so the chart is replaced by a stand-in that lists its rows. */
 @Component({ selector: 'hth-aspect-chart', template: '{{ rows().length }} topics charted' })
@@ -22,6 +24,17 @@ class FakeAspectChart {
 /** The price section has its own tests (price-section.spec.ts). */
 @Component({ selector: 'hth-price-section', template: 'price section' })
 class FakePriceSection {
+  readonly result = input.required<unknown>();
+  readonly checkedAt = input<Date | null>(null);
+}
+
+@Component({ selector: 'hth-ask-panel', template: 'ask panel' })
+class FakeAskPanel {
+  readonly result = input.required<unknown>();
+}
+
+@Component({ selector: 'hth-opinions-section', template: 'opinions' })
+class FakeOpinionsSection {
   readonly result = input.required<unknown>();
   readonly checkedAt = input<Date | null>(null);
 }
@@ -51,8 +64,8 @@ describe('CheckDetailPage', () => {
       ],
     });
     TestBed.overrideComponent(CheckDetailPage, {
-      remove: { imports: [AspectChart, PriceSection] },
-      add: { imports: [FakeAspectChart, FakePriceSection] },
+      remove: { imports: [AspectChart, PriceSection, AskPanel, OpinionsSection] },
+      add: { imports: [FakeAspectChart, FakePriceSection, FakeAskPanel, FakeOpinionsSection] },
     });
     backend = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create(`/checks/${encodeURIComponent(key)}`);

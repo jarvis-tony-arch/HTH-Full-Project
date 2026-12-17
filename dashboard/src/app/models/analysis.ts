@@ -158,6 +158,8 @@ export interface CrossPlatform {
   readonly shops?: readonly ShopListing[];
   readonly independent?: {
     readonly available?: boolean;
+    /** e.g. "Independent opinions mostly agree with shop reviews". */
+    readonly text?: string;
     readonly sources?: readonly IndependentSource[];
   };
 }
