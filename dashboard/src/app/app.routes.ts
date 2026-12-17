@@ -1,20 +1,36 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard } from './core/guards';
+
 /**
  * Every page is lazy-loaded: its code is downloaded the first time someone
- * opens it, which keeps the first load small. Sign-in pages, the auth guard
- * and the demo route arrive in later phases.
+ * opens it, which keeps the first load small. Account pages need sign-in
+ * (authGuard); the sign-in pages are for signed-out visitors (guestGuard).
  */
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'checks' },
   {
+    path: 'signin',
+    title: 'Sign in · HTH Insights',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'signup',
+    title: 'Create account · HTH Insights',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/sign-up-page').then((m) => m.SignUpPage),
+  },
+  {
     path: 'checks',
     title: 'Saved checks · HTH Insights',
+    canActivate: [authGuard],
     loadComponent: () => import('./features/checks/checks-page').then((m) => m.ChecksPage),
   },
   {
     path: 'watchlist',
     title: 'Watchlist · HTH Insights',
+    canActivate: [authGuard],
     loadComponent: () => import('./features/watchlist/watchlist-page').then((m) => m.WatchlistPage),
   },
   {
