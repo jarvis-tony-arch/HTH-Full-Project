@@ -44,6 +44,8 @@ Reviews are read **on the user's phone**, through the page the user's own browse
 | Review analysis | `backend/app/services/review_analyzer.py` → `POST /analyze-reviews` |
 | Product type, finer details, specific problems, star balancing | `backend/app/services/review_insights.py` |
 | Price check ("Should you buy now?") | `backend/app/services/price_service.py`, `product_keys.py`; table `price_observations`; app `price_card.dart` |
+| Price history (dashboard) | `backend/app/routes/products.py` → `GET /products/price-history?url=` and `GET /products/{key}/price-history` (signed in, read-only) |
+| Allowed browser origins (CORS) | `backend/app/cors.py`: local dev ports plus the `CORS_ORIGINS` environment variable |
 | Ask about this product | `backend/app/services/review_qa.py` → `POST /ask-reviews`; app `ask_card.dart` |
 | Verdict picture | `mobile/lib/features/reviews/share_card.dart` |
 | Watchlist and alerts | `backend/app/routes/watch.py`, `services/watch_service.py` (table `watches`); app `watch_store.dart`, `watch_runner.dart`, `watch_ui.dart` |

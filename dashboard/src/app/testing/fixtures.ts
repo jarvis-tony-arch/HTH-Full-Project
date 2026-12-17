@@ -1,4 +1,5 @@
-import { AnalysisResult, SavedCheck } from '../models/analysis';
+import { AnalysisResult, PriceInsight, SavedCheck } from '../models/analysis';
+import { PriceHistory } from '../models/price';
 
 /** A realistic saved result (trimmed from website/demo-result.json). */
 export function makeResult(overrides: Partial<AnalysisResult> = {}): AnalysisResult {
@@ -129,4 +130,56 @@ export function sampleChecks(): SavedCheck[] {
       result: phone,
     }),
   ];
+}
+
+/** The price snapshot saved inside a check (result.price). */
+export function makeSavedPrice(overrides: Partial<PriceInsight> = {}): PriceInsight {
+  return {
+    current: 999,
+    platform: 'flipkart',
+    status: 'collecting',
+    advice: null,
+    headline: "Still learning this product's usual price",
+    detail: 'HTH has prices from 2 days so far.',
+    lowest: { price: 999, date: '2026-12-11' },
+    typical: null,
+    highest: 1049,
+    days_seen: 2,
+    since: '2026-12-04',
+    history: [
+      { date: '2026-12-04', price: 1049 },
+      { date: '2026-12-11', price: 999 },
+    ],
+    elsewhere: null,
+    note: 'Prices are the ones shown on the shop page when the product was checked with HTH.',
+    ...overrides,
+  };
+}
+
+/** A live answer from GET /products/price-history with a judgement. */
+export function makePriceHistory(overrides: Partial<PriceHistory> = {}): PriceHistory {
+  return {
+    key: 'flipkart:ACCHGG7NBBMK5GGJ',
+    platform: 'flipkart',
+    window_days: 90,
+    status: 'lowest',
+    advice: 'good_time',
+    headline: 'Lowest price HTH has seen',
+    detail: '₹949 is the lowest price seen (usually ₹1,049).',
+    latest: { price: 949, observed_at: '2026-12-16T09:00:00' },
+    typical: 1049,
+    lowest: { price: 949, date: '2026-12-16' },
+    highest: 1099,
+    days_seen: 4,
+    since: '2026-11-20',
+    history: [
+      { date: '2026-11-20', price: 1099 },
+      { date: '2026-11-28', price: 1049 },
+      { date: '2026-12-04', price: 1049 },
+      { date: '2026-12-16', price: 949 },
+    ],
+    observations: [],
+    note: 'Prices are the ones shown on the shop page when the product was checked with HTH.',
+    ...overrides,
+  };
 }

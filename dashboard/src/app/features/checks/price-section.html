@@ -1,0 +1,86 @@
+<h2 id="price-title">Should you buy now?</h2>
+
+@if (loading()) {
+  <div class="skeleton" aria-busy="true" aria-label="Loading the price history"></div>
+} @else if (view(); as v) {
+  @if (v.price !== null) {
+    <p class="now">
+      <span class="big">{{ money(v.price) }}</span>
+      <span class="muted">
+        on {{ shop() }}
+        @if (v.source === 'live' && seenAt()) {
+          · latest seen {{ seenAt() | date: 'd MMM' }}
+        } @else {
+          · when you checked
+        }
+      </span>
+    </p>
+  }
+  <p class="advice" [class]="advice().tone">
+    <mat-icon aria-hidden="true">{{ advice().icon }}</mat-icon>
+    <strong>{{ v.headline }}</strong>
+  </p>
+  @if (v.detail) {
+    <p class="detail">{{ v.detail }}</p>
+  }
+
+  @if (v.typical !== null || v.lowest) {
+    <dl class="stats">
+      @if (v.typical !== null) {
+        <div>
+          <dt>Usual price</dt>
+          <dd>{{ money(v.typical) }}</dd>
+        </div>
+      }
+      @if (v.lowest) {
+        <div>
+          <dt>Lowest seen</dt>
+          <dd>
+            {{ money(v.lowest.price) }} <span>on {{ day(v.lowest.date) }}</span>
+          </dd>
+        </div>
+      }
+      <div>
+        <dt>Tracked</dt>
+        <dd>
+          {{ v.daysSeen }} {{ v.daysSeen === 1 ? 'day' : 'days' }}
+          @if (v.since) {
+            <span>since {{ day(v.since) }}</span>
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+
+  @if (v.history.length >= 2) {
+    <hth-price-chart [points]="v.history" [typical]="v.typical" [lowest]="v.lowest" />
+  } @else {
+    <p class="learning">
+      <mat-icon aria-hidden="true">insights</mat-icon>
+      Still learning the price. A chart appears once HTH has seen this product's price on two
+      different days.
+    </p>
+  }
+
+  @if (v.source === 'saved') {
+    <p class="from-saved" role="status">
+      Showing the prices saved with this check on {{ checkedAt() | date: 'd MMM y' }}.
+      @if (liveError(); as e) {
+        The latest couldn't be loaded: {{ e }}
+        <button mat-button (click)="retry()">Try again</button>
+      }
+    </p>
+  }
+  <p class="note">{{ v.note }}</p>
+} @else {
+  <p class="learning">
+    <mat-icon aria-hidden="true">insights</mat-icon>
+    Still learning the price. HTH records the price each time someone checks this product, and shows
+    a history once it has a few days of prices.
+  </p>
+  @if (liveError(); as e) {
+    <p class="from-saved" role="status">
+      {{ e }} <button mat-button (click)="retry()">Try again</button>
+    </p>
+  }
+}

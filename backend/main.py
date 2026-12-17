@@ -6,6 +6,8 @@ from app.routes.resolve import router as resolve_router
 from app.routes.reviews import router as reviews_router
 from app.routes.auth import router as auth_router
 from app.routes.watch import router as watch_router
+from app.routes.products import router as products_router
+from app.cors import ALLOWED_HEADERS, ALLOWED_METHODS, allowed_origins
 from app.database import engine, Base
 
 # Create the database tables automatically on startup
@@ -17,11 +19,12 @@ app = FastAPI(
     description="Multilingual Smart Customer Support Intelligence"
 )
 
+# Browsers only; the app and the extension aren't affected (see app/cors.py).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins(),
+    allow_methods=ALLOWED_METHODS,
+    allow_headers=ALLOWED_HEADERS,
 )
 
 app.include_router(analyze_router)
@@ -30,6 +33,7 @@ app.include_router(resolve_router)
 app.include_router(reviews_router)
 app.include_router(auth_router)
 app.include_router(watch_router)
+app.include_router(products_router)
 
 @app.get("/health")
 async def health():

@@ -11,11 +11,19 @@ import { sampleChecks } from '../../testing/fixtures';
 import { storeSession, TEST_API, testEnvironment } from '../../testing/test-env';
 import { AspectChart, AspectRow } from './aspect-chart';
 import { CheckDetailPage } from './check-detail-page';
+import { PriceSection } from './price-section';
 
 /** jsdom has no canvas, so the chart is replaced by a stand-in that lists its rows. */
 @Component({ selector: 'hth-aspect-chart', template: '{{ rows().length }} topics charted' })
 class FakeAspectChart {
   readonly rows = input.required<readonly AspectRow[]>();
+}
+
+/** The price section has its own tests (price-section.spec.ts). */
+@Component({ selector: 'hth-price-section', template: 'price section' })
+class FakePriceSection {
+  readonly result = input.required<unknown>();
+  readonly checkedAt = input<Date | null>(null);
 }
 
 describe('CheckDetailPage', () => {
@@ -43,8 +51,8 @@ describe('CheckDetailPage', () => {
       ],
     });
     TestBed.overrideComponent(CheckDetailPage, {
-      remove: { imports: [AspectChart] },
-      add: { imports: [FakeAspectChart] },
+      remove: { imports: [AspectChart, PriceSection] },
+      add: { imports: [FakeAspectChart, FakePriceSection] },
     });
     backend = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create(`/checks/${encodeURIComponent(key)}`);

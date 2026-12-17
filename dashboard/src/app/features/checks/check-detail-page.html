@@ -80,6 +80,10 @@
     }
   </section>
 
+  <section class="card" aria-labelledby="price-title">
+    <hth-price-section [result]="r" [checkedAt]="checkedAt()" />
+  </section>
+
   <section class="card" aria-labelledby="aspects-title">
     <h2 id="aspects-title">What buyers say</h2>
     @if (aspects().length) {

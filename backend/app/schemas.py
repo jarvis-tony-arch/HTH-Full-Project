@@ -344,3 +344,44 @@ class WatchCheckRequest(BaseModel):
     category: str = "general"
     baseline: Dict[str, float] = {}
     alert_price: Optional[float] = None
+
+
+# ─── price history (GET /products/.../price-history) ──────────────────
+class PricePoint(BaseModel):
+    date: str          # IST day, "2026-12-02"
+    price: float       # lowest price seen that day
+
+
+class PriceObservationOut(BaseModel):
+    observed_at: datetime   # UTC
+    price: float
+    source: str        # check | listing | watch
+
+
+class PriceLow(BaseModel):
+    price: float
+    date: str
+
+
+class LatestPrice(BaseModel):
+    price: float
+    observed_at: datetime
+
+
+class PriceHistoryOut(BaseModel):
+    key: str
+    platform: str
+    window_days: int
+    status: str        # unknown | collecting | stable | lowest | below_usual | above_usual | usual
+    advice: Optional[str] = None    # good_time | fair | wait
+    headline: str
+    detail: str
+    latest: Optional[LatestPrice] = None
+    typical: Optional[float] = None  # median of daily lows; null until enough data
+    lowest: Optional[PriceLow] = None
+    highest: Optional[float] = None
+    days_seen: int
+    since: Optional[str] = None
+    history: List[PricePoint]
+    observations: List[PriceObservationOut]
+    note: str

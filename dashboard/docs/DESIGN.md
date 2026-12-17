@@ -145,3 +145,65 @@ and the dialog's focus trap. Nothing page-specific moved: Chart.js, the dialog a
 panels stay in the lazy chunks. The detail page chunk is 236 kB raw, 66 kB over the network. Removing
 those shared pieces would mean dropping Material's menu or dialog. So the warning budget went from
 500 kB to 600 kB, and the 1 MB error limit is unchanged.
+
+## Phase 4: price history endpoint and chart
+
+### Endpoint: two ways to ask, one answer
+- `GET /products/{key}/price-history` takes a known `platform:id` key. The key is checked against the
+  shapes `product_key()` produces (shop name, colon, up to 80 letters, digits, `_` or `-`).
+- `GET /products/price-history?url=…` takes a product page URL, and the server runs `product_key()`.
+  The dashboard uses this one, because saved checks store the URL, not the price key. So the URL
+  rules exist only once, in Python (as decided in Phase 0).
+
+Both require sign-in (Phase 0 decision 2). Both only read: the price is recorded when a check runs,
+never when history is viewed (there is a test for this).
+
+### Reusing the price rules instead of copying them
+`price_history()` loads the same 90-day window, builds daily lows and calls the existing `insight()`
+function. The judgement (lowest, below usual, still learning…) therefore follows exactly the rules the
+app shows. One change to `insight()` was needed: a `seen_now` flag. During a check, the price on the
+page counts as seen today. When reading history, the latest price is already the last point, and
+counting it again would invent a "today" that never happened. The default keeps the old behaviour,
+so all 244 existing tests pass unchanged.
+
+The response has the summary (`typical` = median of daily lows, `lowest` with its date, `highest`,
+`latest` with its time), the daily lows for the chart, and the raw observations, capped at the newest
+500 (`HISTORY_LIMIT`). The daily lows always cover the whole window, so the cap never changes the
+judgement.
+
+### CORS: explicit origins instead of `*`
+`backend/app/cors.py` allows local development (ports 4200, 4201 and 5173 on `localhost` and
+`127.0.0.1`), plus any origins listed in the `CORS_ORIGINS` environment variable. Entries are cleaned:
+a trailing slash is removed; wildcards, paths and non-http(s) entries are ignored. Methods and headers
+are limited to what clients send (`GET/POST/PUT/DELETE`; `Authorization`, `Content-Type`,
+`X-HTH-Guest`).
+
+Effect on each client (checked in the code, see DISCOVERY finding 7):
+- **Android app:** native HTTP, sends no `Origin`. Not affected (there is a test for requests without
+  an `Origin`).
+- **Chrome extension:** the backend is in `host_permissions`, so Chrome exempts its requests.
+  `extract.js` only fetches shop pages. Not affected.
+- **Website:** runs locally on port 5173, which is allowed. When it's hosted, add its origin to
+  `CORS_ORIGINS`.
+- **Dashboard:** `localhost:4200` and `4201` are allowed now. Phase 7 adds the Firebase domains to
+  `CORS_ORIGINS` on Render.
+- **UptimeRobot, `/docs`:** not cross-origin.
+
+Alternative considered: a regex such as `https://.*\.web\.app`. Rejected, because anyone can create a
+`web.app` site.
+
+### The chart
+- **Line chart on a real time axis:** linear scale, days as UTC timestamps, no date-adapter
+  dependency.
+- **Markers:** the usual price is a dashed line; the lowest price is a green dot.
+- **Shows only with 2+ days of prices:** with one day there is no line to draw, so the card says
+  "Still learning the price" instead.
+- **Same headline and colours as the app's card:** good time to buy is green with a thumbs up;
+  consider waiting is amber with an hourglass.
+- **Accessible:** the canvas has `role="img"` and a summary sentence; a hidden table lists each day.
+- **Fallback:** if the live request fails, or the product has no link, the card shows the snapshot
+  saved with the check and says so, with "Try again".
+
+Bundle: the first page is 525 kB raw (128 kB over the network), 7 kB more than Phase 3, because
+`httpResource` shares HTTP code with the first page. The detail page chunk is 261 kB (73 kB over the
+network), with the line chart parts. Both are under the budgets.

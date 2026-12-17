@@ -17,6 +17,7 @@ Rules (all plain arithmetic, see tests/test_price_service.py):
 """
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta
 from statistics import median
 
@@ -147,7 +148,9 @@ def _elsewhere(current: float, platform: str, shops: list[dict]) -> dict | None:
 
 
 def insight(current, hist: list[tuple[datetime, float]], now: datetime, platform: str = "",
-            shops: list[dict] | None = None, outlier: bool = False) -> dict:
+            shops: list[dict] | None = None, outlier: bool = False, seen_now: bool = True) -> dict:
+    """seen_now=False when `current` is already the latest point in `hist`
+    (the read-only history endpoint), so it isn't counted again as today."""
     cur = valid_price(current)
     base = {"current": cur, "platform": platform, "status": "unknown", "advice": None, "headline": "", "detail": "",
             "lowest": None, "typical": None, "highest": None, "days_seen": 0, "since": None, "history": [],
@@ -158,7 +161,7 @@ def insight(current, hist: list[tuple[datetime, float]], now: datetime, platform
 
     # The price on the page right now counts as seen today (unless it looks
     # like a misread), even if the database couldn't be reached.
-    days = daily_lows(hist if outlier else [*hist, (now, cur)])
+    days = daily_lows(hist if (outlier or not seen_now) else [*hist, (now, cur)])
     base["history"] = [{"date": d.isoformat(), "price": round(p, 2)} for d, p in days]
     base["days_seen"] = len(days)
     if days:
@@ -220,3 +223,38 @@ def price_check(db, payload: dict, result: dict, now: datetime | None = None) ->
     status = record(db, obs, now) if db is not None else {}
     hist = history(db, key, now) if (db is not None and key) else []
     return insight(product.get("price"), hist, now, platform, shops, outlier=status.get(key) == "outlier")
+
+
+# ─── read-only history (GET /products/.../price-history) ─────────────
+HISTORY_LIMIT = 500      # newest observations returned; daily lows cover the whole window
+_KEY_RE = re.compile(r"(amazon|flipkart|myntra|ajio|nykaa|croma|reliance):[A-Za-z0-9_-]{1,80}")
+
+
+def valid_key(key: str | None) -> str | None:
+    """A "platform:id" key in the shape product_key() makes, else None."""
+    key = (key or "").strip()
+    return key if _KEY_RE.fullmatch(key) else None
+
+
+def price_history(db, key: str, now: datetime | None = None) -> dict:
+    """What HTH has seen for one product over the last WINDOW_DAYS, judged
+    with the same rules as a check, against the latest price seen. Reads only."""
+    from app.models import PriceObservationDB as P
+    now = now or datetime.utcnow()
+    rows = (db.query(P.observed_at, P.price, P.source)
+            .filter(P.product_key == key, P.observed_at >= now - timedelta(days=WINDOW_DAYS))
+            .order_by(P.observed_at).all())
+    hist = [(r[0], float(r[1])) for r in rows]
+    platform = key.split(":", 1)[0]
+    extra = {"key": key, "window_days": WINDOW_DAYS,
+             "observations": [{"observed_at": t, "price": round(float(p), 2), "source": src or "check"}
+                              for t, p, src in rows[-HISTORY_LIMIT:]]}
+    if not hist:
+        base = insight(None, [], now, platform)
+        return {**base, **extra, "latest": None, "status": "unknown",
+                "headline": "HTH hasn't seen a price for this product yet",
+                "detail": "A price is recorded each time someone checks this product with HTH."}
+    latest_at, latest = hist[-1]
+    result = insight(latest, hist, now, platform, seen_now=False)
+    result.pop("elsewhere", None)
+    return {**result, **extra, "latest": {"price": round(latest, 2), "observed_at": latest_at}}

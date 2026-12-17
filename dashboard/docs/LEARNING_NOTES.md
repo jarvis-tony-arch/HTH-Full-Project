@@ -205,3 +205,42 @@ canvas), and `MATERIAL_ANIMATIONS` with `animationsDisabled: true` makes dialogs
 ### `DestroyRef`
 `inject(DestroyRef).destroyed` says whether the injector has been torn down. `Notifier` checks it
 after its lazy `import()`, because by then the app (or a test) may already be gone.
+
+## Phase 4: price history
+
+### `httpResource`: an HTTP request as a signal
+`httpResource<PriceHistory>(() => ({ url, params }))` starts a GET request and exposes the result as
+signals: `value()`, `isLoading()`, `error()` and `hasValue()`. The function inside is reactive. If a
+signal it reads changes (here, the product URL), the request runs again. Returning `undefined`
+means "nothing to load", which is how a product without a link skips the call. It uses `HttpClient`
+underneath, so the auth, error and timeout interceptors still apply. `reload()` retries it.
+Compare with Phase 3: the checks list needs to be shared and changed (delete), so it lives in a
+store. The price history belongs to one card, so a resource inside the component is enough.
+
+### A real time axis without a date library
+Chart.js's `time` scale needs a date adapter package. Each day is turned into a timestamp
+(`Date.UTC(y, m - 1, d)`), plotted on a `linear` scale, and the tick labels are formatted back into
+"2 Dec". Kept in UTC, an Indian day stays the same day in any timezone. Gaps between checks keep
+their real length. `afterBuildTicks` replaces Chart.js's round-number ticks with days that have a
+price.
+
+### Several datasets in one chart
+The price line, the dashed "usual price" line (two points, `borderDash`) and the lowest-price dot
+(one point, `showLine: false`) are three datasets of the same line chart. The legend is plain HTML,
+which is easier to style and to hide from screen readers than Chart.js's own.
+
+### Falling back to saved data
+`pickView` is a pure function: the live history if it knows anything, otherwise the snapshot saved
+with the check, otherwise "still learning". The page always shows something true and says where it
+came from ("Showing the prices saved with this check on …").
+
+### Testing a component that loads data
+`fixture.whenStable()` waits for pending work, and an unanswered `httpResource` request counts as
+pending, so the test would hang. The price tests use `TestBed.tick()` to let the resource send its
+request, answer it with `HttpTestingController`, then wait. The detail page tests replace the
+whole price section with a stand-in (`overrideComponent`), because it has its own tests.
+
+### FastAPI side: dependencies and response models
+`Depends(current_user)` makes sign-in a requirement in one argument: FastAPI runs it before the
+route and answers 401 if it fails. `response_model=PriceHistoryOut` validates and documents the
+JSON, so `/docs` shows exactly what the dashboard receives.
