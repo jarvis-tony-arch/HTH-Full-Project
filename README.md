@@ -26,6 +26,21 @@ Indian shopping sites show thousands of star ratings, but the stars often hide t
 
 Reviews are read **on the user's device**, through the page their own browser session loads. The server never fetches shop pages. Sign-in pages and "are you human" checks are handed to the user and are never filled in or solved.
 
+## Web dashboard
+
+**HTH Insights**, the web dashboard: **https://hth-insights.web.app**. You can
+[try the demo](https://hth-insights.web.app/demo) with no account.
+
+Your saved checks on a bigger screen: verdicts, a price-history chart, what buyers say per topic,
+"Ask about this product", review trust, YouTube opinions and your watchlist.
+- **Built with:** Angular 22 (strict TypeScript, signals, zoneless), Angular Material and Chart.js.
+- **Tested with:** 136 unit tests and Playwright end-to-end tests.
+- **Deployed:** to Firebase Hosting by GitHub Actions after every check passes.
+
+Details, screenshots and design decisions: [dashboard/README.md](dashboard/README.md).
+
+[![HTH Insights demo: product, verdict and reasons](dashboard/docs/images/demo-overview.png)](https://hth-insights.web.app/demo)
+
 ## Architecture
 
 ```mermaid
@@ -34,6 +49,7 @@ flowchart LR
         A[Flutter Android app<br/>Share → HTH<br/>reads reviews on the phone]
         X[Chrome extension<br/>side panel on the shop page]
         W[Website<br/>account, history, watching, downloads]
+        I[Web dashboard<br/>Angular · Firebase Hosting]
     end
 
     subgraph Render
@@ -47,12 +63,13 @@ flowchart LR
     A -->|reviews + product data| B
     X -->|reviews + product data| B
     W --> B
+    I --> B
     B --> N
     B --> D
     B -->|independent opinions| Y
 ```
 
-The app, the extension and the website share one HTH account and one result screen. `web-shared/` holds the code shared by the extension and the website. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full flow.
+The app, the extension, the website and the web dashboard share one HTH account and one result screen. `web-shared/` holds the code shared by the extension and the website. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full flow.
 
 ## Tech stack
 
@@ -61,10 +78,11 @@ The app, the extension and the website share one HTH account and one result scre
 | Mobile app | Flutter (Dart), Android, WebView-based on-device reader, WorkManager for background watch checks |
 | Browser extension | Chrome Manifest V3, side panel, background-tab reader |
 | Website | Plain HTML, CSS and JavaScript (ES modules), no build step |
+| Web dashboard | Angular 22 (TypeScript strict, signals, zoneless), Angular Material, Chart.js via ng2-charts, Firebase Hosting |
 | Backend | FastAPI, Pydantic, SQLAlchemy, Uvicorn, deployed on Render |
 | Database | PostgreSQL on Neon |
 | NLP / ML | vaderSentiment, scikit-learn (TF-IDF), NLTK, spaCy, langdetect, deep-translator |
-| Testing | pytest (backend), flutter_test (app), `node --test` (shared web code) |
+| Testing | pytest (backend), flutter_test (app), `node --test` (shared web code), Vitest + Playwright (dashboard) |
 | Monitoring | UptimeRobot keeps the free Render instance awake |
 
 ## NLP techniques
@@ -158,6 +176,20 @@ py -3.11 -m http.server 5173 --directory website
 
 Open http://localhost:5173.
 
+### Web dashboard
+
+Needs Node 24 LTS. From `dashboard/`:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run start:live
+```
+
+Open http://localhost:4200 (it uses the live backend). More in [dashboard/README.md](dashboard/README.md).
+
 ## Project structure
 
 ```
@@ -177,6 +209,7 @@ HTH-Full-Project/
 │   └── test/               widget tests
 ├── extension/              Chrome extension (side panel)
 ├── website/                landing page, account, history, downloads
+├── dashboard/              HTH Insights web dashboard (Angular)
 ├── web-shared/             code shared by the extension and the website
 └── docs/                   ARCHITECTURE.md, DEMO_SCRIPT.md
 ```

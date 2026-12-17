@@ -2,6 +2,19 @@
 
 Each decision has the choice, why, and the alternatives considered. Added phase by phase.
 
+## At a glance
+
+The five decisions that shaped the dashboard most. Each links to the phase where it was made and
+explained in full.
+
+| Decision | Chosen | Alternatives considered | Why |
+|---|---|---|---|
+| **State** | **Signals.** A small `ChecksStore` (signal + `computed`), `httpResource` for per-page data, and RxJS only for real streams (debounced search, `switchMap` to cancel an older Ask question). | NgRx Store; services exposing RxJS `BehaviorSubject`s. | One list of checks and a few page-level loads don't need actions, reducers and effects. Signals fit zoneless `OnPush` rendering, and templates read them without `async` pipes. See Phase 3 and Phase 5. |
+| **Token storage** | **`localStorage`**, sent only to the API origin. Any 401 signs out. A strict CSP from Phase 7. | Memory only; `sessionStorage`; an HttpOnly cookie. | "Refresh and stay signed in" rules out memory. A cookie is safer against XSS, but needs cross-site cookies, CSRF protection and changes to every HTH client. See the table in Phase 2. |
+| **Charts** | **Chart.js 4 via ng2-charts**, registering only the parts each chart uses. | ngx-charts; ECharts; D3; hand-made SVG. | Small, well documented, and covers a bar and a line chart. A canvas isn't readable by screen readers, so every chart has a `role="img"` summary and a hidden data table. See Phase 3 and Phase 4. |
+| **Demo mode** | **`/demo`**: one real saved analysis through the same `CheckView`, clearly labelled, with no account. | No demo (sign-up wall); a video; a shared demo account. | A visitor sees the real thing in one click. A shared account would let strangers change it and would need a password in public. Live price history and YouTube search are off there (they need an account or cost quota). See Phase 6. |
+| **CORS** | **An explicit allow-list:** local dev ports plus `CORS_ORIGINS` from the environment. | Keep `*`; a regex such as `https://.*\.web\.app`. | `*` lets any website call the API from a visitor's browser. A `web.app` regex would allow anyone's Firebase site. Checked first: the Android app and the Chrome extension don't use CORS, so they weren't affected. See Phase 4 and Phase 7. |
+
 ## Phase 0 (approved)
 
 The endpoint shapes, gaps and page list are in [DISCOVERY.md](DISCOVERY.md). These decisions were
@@ -314,3 +327,16 @@ fails the test. CI runs them after the build and keeps the Playwright report whe
   (`*.web.app` and `*.firebaseapp.com`, which Firebase serves the same site on).
 - **Caching:** `no-cache` for the HTML so deploys show up at once; a year for content-hashed JS and
   CSS; an hour for the demo data.
+
+## Phase 8: documentation, and a lighter icon font
+
+- **Icon font:** Lighthouse on the live site showed the demo at 85 for performance on a phone.
+  The cause was the Material Symbols font: the request asked for the whole variable font, 3.1 MB,
+  for 29 icons. Google Fonts' `icon_names=` parameter now sends only those icons (28 KB), and the
+  demo page drops from 3.4 MB to 384 KB in total.
+- **Guarding against missing icons:** a missing icon would show as its name (`thumb_up`), so
+  `scripts/check-icons.mjs` runs with `npm run lint` and fails when code uses an icon the request
+  doesn't include.
+- **README:** screenshots are of the live demo, which is real data. Lighthouse numbers are from the
+  production build in the Firebase emulator. Limitations are listed plainly.
+

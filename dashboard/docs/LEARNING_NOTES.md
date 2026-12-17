@@ -356,3 +356,26 @@ that step is turned off in `angular.json`. Lighthouse barely changed. Styles sti
 ### Firebase emulator
 `firebase emulators:start --only hosting --project demo-…` serves `firebase.json` exactly as
 Firebase does (rewrites and headers), offline. A `demo-` project ID needs no Google account.
+
+## Phase 8: measuring on the real site
+
+### Test where users are
+The local emulator and the live site gave different Lighthouse scores for the same build (91 vs 85
+on the demo, phone). Lighthouse's network throttling magnifies whatever the page downloads, and the
+real site pulled a 3 MB icon font from Google. Measuring the deployed site found what local runs had
+hidden.
+
+### Reading a Lighthouse report
+- **Largest Contentful Paint** splits into four phases: time to first byte, load delay, load time
+  and render delay.
+- **The demo's case:** almost all of it was render delay. The page had to wait for JavaScript and
+  fonts before it could draw the title.
+- **How the cause was found:** the "network dependency tree" listed every download in order, and
+  the 3 MB font stood out.
+
+### Subsetting fonts
+Icon fonts map names to glyphs with ligatures: the text `thumb_up` draws the thumb icon. Asking
+Google Fonts for only the icons you use (`icon_names=a,b,c`, in alphabetical order) gives a font of
+a few KB. The trade-off: a new icon must be added to the list. A script that checks the list
+catches it before it ships.
+
