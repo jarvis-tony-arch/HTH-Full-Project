@@ -41,6 +41,15 @@ html {
       outline-variant: rgba(255, 255, 255, 0.14),
     )
   );
+
+  // Expansion headers grow with long titles ("Stars don't match the words")
+  // instead of squeezing them into one 48px line.
+  @include mat.expansion-overrides(
+    (
+      header-collapsed-state-height: auto,
+      header-expanded-state-height: auto,
+    )
+  );
 }
 
 // HTH design tokens (same values as web-shared/theme.css and the app's tokens.dart).
@@ -104,8 +113,11 @@ a {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -115,5 +127,37 @@ a {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.mat-expansion-panel-header {
+  min-height: 48px;
+  padding-block: 10px;
+}
+.mat-expansion-panel-header .mat-expansion-panel-header-title {
+  flex: 1 1 auto;
+}
+.mat-expansion-panel-header .mat-expansion-panel-header-description {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  justify-content: flex-end;
+}
+
+// The default 32% black hardly shows on HTH's dark navy.
+.cdk-overlay-dark-backdrop {
+  background: rgba(3, 6, 20, 0.66);
+}
+
+// On phones the description goes under the title rather than pushing it.
+@media (max-width: 520px) {
+  .mat-expansion-panel-header .mat-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .mat-expansion-panel-header .mat-expansion-panel-header-description {
+    justify-content: flex-start;
+    white-space: normal;
+    margin: 0;
   }
 }

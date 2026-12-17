@@ -1,0 +1,96 @@
+<header class="head">
+  <h1>Saved checks</h1>
+  @if (store.status() === 'ready') {
+    <p class="count" aria-live="polite">
+      @if (filtering()) {
+        Showing {{ shown().length }} of {{ store.checks().length }}
+      } @else {
+        {{ store.checks().length }} {{ store.checks().length === 1 ? 'check' : 'checks' }}
+      }
+    </p>
+  }
+</header>
+
+@switch (store.status()) {
+  @case ('error') {
+    <hth-state-panel
+      kind="error"
+      icon="cloud_off"
+      title="Couldn't load your checks"
+      [message]="store.error() ?? ''"
+    >
+      <button mat-flat-button (click)="store.load(true)">Try again</button>
+    </hth-state-panel>
+  }
+  @case ('ready') {
+    @if (store.checks().length === 0) {
+      <hth-state-panel
+        title="No checks yet"
+        message="Share a product to HTH on your phone, or click HTH beside a product in Chrome. Your checks appear here once you're signed in there with this account."
+      />
+    } @else {
+      <section class="filters" aria-label="Search and filter">
+        <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+          <mat-label>Search by title</mat-label>
+          <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+          <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Shop</mat-label>
+          <mat-select class="shop-select" [value]="platform()" (valueChange)="platform.set($event)">
+            <mat-option value="">All shops</mat-option>
+            @for (p of platforms(); track p) {
+              <mat-option [value]="p">{{ shopName(p) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Verdict</mat-label>
+          <mat-select
+            class="verdict-select"
+            [value]="verdict()"
+            (valueChange)="verdict.set($event)"
+          >
+            <mat-option value="">All verdicts</mat-option>
+            @for (v of verdicts(); track v) {
+              <mat-option [value]="v">{{ v }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Sort</mat-label>
+          <mat-select class="sort-select" [value]="sort()" (valueChange)="sort.set($event)">
+            <mat-option value="newest">Newest first</mat-option>
+            <mat-option value="oldest">Oldest first</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </section>
+
+      @if (shown().length) {
+        <ul class="list">
+          @for (check of shown(); track check.key) {
+            <li><hth-check-card [check]="check" /></li>
+          }
+        </ul>
+      } @else {
+        <hth-state-panel
+          icon="search_off"
+          title="No checks match"
+          message="Try other words, or clear the filters."
+        >
+          <button mat-stroked-button (click)="clearFilters()">Clear filters</button>
+        </hth-state-panel>
+      }
+    }
+  }
+  @default {
+    <ul class="list" aria-busy="true" aria-label="Loading your checks">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="skeleton"></li>
+      }
+    </ul>
+  }
+}

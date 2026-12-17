@@ -28,6 +28,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/checks/checks-page').then((m) => m.ChecksPage),
   },
   {
+    path: 'checks/:key',
+    title: 'Check · HTH Insights',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/checks/check-detail-page').then((m) => m.CheckDetailPage),
+  },
+  {
     path: 'watchlist',
     title: 'Watchlist · HTH Insights',
     canActivate: [authGuard],

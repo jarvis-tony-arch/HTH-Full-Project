@@ -140,3 +140,68 @@ time a message is shown. That kept the first page under its 500 kB budget.
 `expectOne(url)` finds it, checks its method, body and headers, and `.flush(data, { status })`
 answers it. `afterEach(() => http.verify())` fails the test if any request was left unanswered.
 `vi.useFakeTimers()` lets the "waking up" test skip ahead 4 seconds instantly.
+
+## Phase 3: saved checks
+
+### A signal store in a service (`ChecksStore`)
+The list and the detail page need the same data, so it lives in one `providedIn: 'root'` service.
+Private `signal`s hold the checks and a status (`idle`, `loading`, `ready`, `error`). Pages only see
+read-only versions (`.asReadonly()`), so only the store can change them. The backend has no
+"get one check" endpoint, but the list already holds every full result, so the detail page just
+calls `store.find(key)`. Opening a check from the list costs no extra request.
+
+### `effect()` and `untracked()`
+An `effect` re-runs whenever a signal it reads changes. The store reads `auth.user()` in one, so
+when you sign out or another account signs in, the store forgets the old checks. Inside,
+`untracked(...)` reads or writes other signals without making the effect depend on them. Without
+it, resetting the store could trigger the effect again.
+
+### RxJS where it fits: `toObservable` → `debounceTime` → `toSignal`
+Signals are for state; RxJS is for things that happen over time. The search box is both. Its text
+is a signal, `toObservable` turns it into a stream, `debounceTime(200)` waits until typing pauses,
+and `toSignal` turns the result back into a signal that a `computed()` can use. The filtering
+itself is a plain function (`applyFilters`), so it's tested without any Angular at all.
+
+### `computed()` for derived lists
+`shown`, `platforms` and `verdicts` are `computed()`: Angular recalculates them only when the
+signals they read change, and caches the result otherwise. No manual subscriptions and no
+"remember to update the filtered list" bugs.
+
+### Route parameters as inputs
+`/checks/:key` plus `withComponentInputBinding()` means `readonly key = input.required<string>()`
+receives the key. Since it's a signal, `check = computed(() => store.find(this.key()))` follows the
+URL automatically if the page is reused for another check.
+
+### `@switch`, `@let` and `@if (... ; as x)`
+The list page switches on `store.status()` to show the skeleton, the error, the empty state or the
+list. The detail page uses `@if (check(); as c)` to name the found check and `@let r = c.result`
+for a short local name, which keeps the template readable.
+
+### Content projection (`<ng-content />`)
+`StatePanel` draws the "nothing here" and "something went wrong" boxes. The buttons inside it
+("Try again", "Clear filters") come from the page using it, and `<ng-content />` marks where they
+go. One component, many different actions.
+
+### `MatDialog`
+`dialog.open(ConfirmDialog, { data })` shows a component in an overlay. The dialog reads its text
+with `inject(MAT_DIALOG_DATA)`, and the buttons close it with `[mat-dialog-close]="true"`.
+`afterClosed()` is an Observable of that value. `filter(yes => yes)` then `switchMap` to the DELETE
+request reads as "if they said yes, delete". `cdkFocusInitial` puts the focus on Cancel, so an
+accidental Enter is safe.
+
+### Charts with ng2-charts and Chart.js
+`<canvas baseChart type="bar" [data] [options]>` is the `BaseChartDirective`. Chart.js is modular,
+so `provideCharts({ registerables: [BarController, BarElement, CategoryScale, LinearScale, Tooltip] })`
+registers only the parts a horizontal bar chart needs. It's provided in the chart component itself,
+so the code loads only with the lazy detail page. A canvas has no text for screen readers, so it
+gets `role="img"` with an `aria-label` summary, plus a visually hidden table with the same numbers.
+
+### Component harnesses in tests
+`MatSelectHarness` opens a Material select and clicks an option the way a user would, without the
+test knowing Material's internal DOM: `loader.getHarness(MatSelectHarness.with({ selector }))`.
+Two other test tricks: `TestBed.overrideComponent` swaps the chart for a stand-in (jsdom has no
+canvas), and `MATERIAL_ANIMATIONS` with `animationsDisabled: true` makes dialogs close at once.
+
+### `DestroyRef`
+`inject(DestroyRef).destroyed` says whether the injector has been torn down. `Notifier` checks it
+after its lazy `import()`, because by then the app (or a test) may already be gone.

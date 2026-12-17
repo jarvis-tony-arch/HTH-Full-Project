@@ -1,4 +1,4 @@
-import { inject, Injectable, Injector } from '@angular/core';
+import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 
 /**
  * Short messages at the bottom of the screen ("Check deleted", errors).
@@ -8,6 +8,7 @@ import { inject, Injectable, Injector } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class Notifier {
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   show(message: string): void {
     void this.open(message, 6000, 'polite');
@@ -19,6 +20,8 @@ export class Notifier {
 
   private async open(message: string, duration: number, politeness: 'polite' | 'assertive') {
     const { MatSnackBar } = await import('@angular/material/snack-bar');
+    // The app may have been torn down while the snack bar code was loading.
+    if (this.destroyRef.destroyed) return;
     this.injector.get(MatSnackBar).open(message, 'OK', { duration, politeness });
   }
 }

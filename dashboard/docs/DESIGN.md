@@ -90,3 +90,58 @@ server will reject. The server's message is still shown if they ever disagree.
 Adding HttpClient, forms, the menu and the snack bar pushed the first page to 504 kB, over the 500 kB
 warning. Instead of raising the budget, the snack bar now loads on first use and the waking-up bar is
 plain CSS, so the first page is 479 kB raw and about 116 kB over the network.
+
+## Phase 3: saved checks list and detail
+
+### One store, no extra request for a check
+`GET /me/checks` already returns every check with its full result (up to 200), and there is no
+endpoint for a single check. So `ChecksStore` loads the list once and the detail page reads from it.
+Opening a check from the list is instant. A direct link (`/checks/<key>`) loads the list first. The
+store is cleared whenever the signed-in user changes, so nobody sees the previous person's checks on
+a shared computer. A load that finishes after a sign-out is ignored.
+
+### Delete waits for the server
+The check disappears from the list only after `DELETE /me/checks/{key}` succeeds. If it fails, the
+check stays and an error message says so. An "optimistic" delete would be faster, but it could show a
+check as gone when it isn't, which matters more for an action that can't be undone. The key is
+`encodeURIComponent`-ed, the same as the website does.
+
+### The aspect chart matches the app, not the raw counts
+The first version stacked raw praise and complaint counts. With real data that contradicted the
+verdict: for boAt Airdopes it showed 8 praise and 9 complaints for value for money, while the reasons
+say "76% positive". The backend's `positive_share` is balanced by star rating, and it's what the app
+and website show as "X% happy". The chart now uses it, picks the same topics in the same order
+(product-specific `details` first, at least 3 rated reviews, as in `web-shared/result-view.js`), and
+colours bars with the app's thresholds (≥60% good, >40% mixed, else bad). A 0% topic keeps a small red
+sliver (`minBarLength`) so it doesn't look like missing data.
+
+### Trust wording copied from the app
+The trust section uses the exact sentences from `web-shared/result-view.js` ("Reviews look genuine",
+"…% of reviews show warning signs (s of c)", "Signs, not proof: HTH never calls a single review
+fake"). Strong signs get a flag icon and weaker ones an info icon, like the app.
+
+### Accessibility choices
+- The chart canvas has `role="img"` and a sentence summary, plus a visually hidden table with the
+  numbers. The table sits in a hidden wrapper, because a table ignores `width: 1px`. That made the
+  page 56 px too wide on phones before it was fixed.
+- Verdict badges use an icon and words as well as colour.
+- The delete dialog focuses Cancel first, and the backdrop is darkened (the default 32% black barely
+  showed on navy).
+- Expansion panel headers grow for long titles, and on phones the description goes under the title.
+- Product links out use `rel="noopener noreferrer"`, `target="_blank"` and an "(opens in a new tab)"
+  hint. Only `http(s)` URLs are linked (`safeExternalUrl`).
+
+### Times from the backend are UTC
+The backend sends `checked_at` without a timezone (`2026-12-11T09:30:00`), but stores UTC.
+`parseServerDate` adds the `Z` so dates show in the viewer's local time instead of being 5.5 hours
+off in India.
+
+### Bundle budget, revisited
+The first page went from 479 kB to 518 kB raw (116 to 126 kB over the network), although both new
+pages are lazy. Building both commits and comparing them showed why. esbuild moves code that the
+first page and the lazy pages share into the first-page bundle. Here that is the `CommonModule` pipes
+(`DatePipe`, `DecimalPipe`), more of the CDK overlay (shared by the account menu and the new dialog)
+and the dialog's focus trap. Nothing page-specific moved: Chart.js, the dialog and the expansion
+panels stay in the lazy chunks. The detail page chunk is 236 kB raw, 66 kB over the network. Removing
+those shared pieces would mean dropping Material's menu or dialog. So the warning budget went from
+500 kB to 600 kB, and the 1 MB error limit is unchanged.

@@ -48,6 +48,11 @@ export interface Aspect {
   readonly quotes: { readonly positive: readonly Quote[]; readonly negative: readonly Quote[] };
 }
 
+/** A product-specific topic (e.g. "Battery" for earbuds), in result.details. */
+export interface DetailAspect extends Aspect {
+  readonly key: string;
+}
+
 export interface TrustFlag {
   readonly signal: string;
   readonly severity: string;
@@ -65,7 +70,7 @@ export interface TrustSign {
 }
 
 export interface Trust {
-  readonly score: number;
+  readonly score: number | null;
   readonly level: string;
   readonly checked: number;
   readonly suspicious_count: number;
@@ -169,6 +174,7 @@ export interface AnalysisResult {
   readonly price?: PriceInsight | null;
   readonly corpus?: readonly CorpusItem[];
   readonly category?: { readonly key: string; readonly label: string } | null;
+  readonly details?: readonly DetailAspect[];
 }
 
 /** GET /me/checks: one saved check (SavedCheckOut). */
