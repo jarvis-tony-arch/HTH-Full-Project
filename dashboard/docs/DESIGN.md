@@ -290,3 +290,27 @@ Two flows, as the spec asks, each on desktop and a phone:
 
 The API is mocked in the browser, so CI needs no backend or secrets. A call the test didn't expect
 fails the test. CI runs them after the build and keeps the Playwright report when they fail.
+
+## Phase 7: Firebase Hosting
+
+- **Deploy what was tested.** The deploy job downloads the build artifact from the checks job
+  instead of building again, so the live site is byte-for-byte what passed lint, the unit tests and
+  the end-to-end tests.
+- **No secrets in the repo.** The deploy key lives in the `FIREBASE_SERVICE_ACCOUNT` secret. The
+  project ID is a repository variable, not a committed `.firebaserc`, so the repo works for anyone
+  who forks it with their own project. The service account has only *Firebase Hosting Admin*.
+- **Live channel only.** The spec asks for deploys on merge to main. Preview channels for pull
+  requests would need the secret in PR runs, which pull requests from forks can't (and shouldn't)
+  get.
+- **Content-Security-Policy.** A strict policy, plus `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy` and HSTS. Turning off Angular's critical-CSS inlining (which needs an inline
+  script) cost about one Lighthouse point on mobile sign-in (97 → 96) and demo desktop (100 → 99);
+  everything else is unchanged.
+  - **Checked in the Firebase emulator:** no CSP violations in the console, fonts and icons load,
+    and both charts render.
+  - **Lighthouse there:** accessibility, best practices and SEO 100 on both pages. Performance:
+    sign-in 96 mobile / 100 desktop, demo 91 mobile / 99 desktop.
+- **CORS** needs no code change: `CORS_ORIGINS` on Render gets the two Firebase origins
+  (`*.web.app` and `*.firebaseapp.com`, which Firebase serves the same site on).
+- **Caching:** `no-cache` for the HTML so deploys show up at once; a year for content-hashed JS and
+  CSS; an hour for the demo data.

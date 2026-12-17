@@ -324,3 +324,35 @@ panel clips its edges.
 - Locators use roles and accessible names (`getByRole('img', { name: /^Price from/ })`), the
   same way a screen reader finds things. A chart without a good label would fail the test.
 - Two projects (desktop Chrome and a Pixel 7) run each flow on both layouts.
+
+## Phase 7: deploying to Firebase Hosting
+
+### A static app needs a rewrite
+Only `index.html` exists on the server. Angular's router decides what `/checks/abc` shows *in the
+browser*. Without the `**` → `/index.html` rewrite, refreshing any page except `/` would be a 404.
+
+### Caching hashed files
+`outputHashing: "all"` puts a content hash in every JS/CSS file name. Those files never change
+under the same name, so they can be cached for a year (`immutable`). Only `index.html`, which names
+the current files, must be re-checked every time (`no-cache` means "ask first", not "don't store").
+
+### Content-Security-Policy
+A response header that tells the browser where scripts, styles, images and API calls may come from.
+Even if an attacker got text into the page, injected `<script>` tags wouldn't run. Angular's
+critical-CSS step adds a small inline script to `index.html`, which `script-src 'self'` blocks, so
+that step is turned off in `angular.json`. Lighthouse barely changed. Styles still need
+`'unsafe-inline'`, because Angular injects component styles as `<style>` tags at runtime.
+
+### Deploying from CI
+- **Two jobs:** the `check` job builds and tests, and the `deploy` job `needs: check`. So nothing
+  deploys unless everything passed, and it deploys the same artifact, not a rebuild.
+- **Secrets and variables:** `secrets.*` are encrypted and hidden from logs (the deploy key).
+  `vars.*` are plain settings (the project ID).
+- **Skipped until set up:** `if: ... && vars.FIREBASE_PROJECT_ID != ''` skips the job until
+  setup is done.
+- **Pinned action:** a third-party action that receives a secret is pinned to a commit SHA, not
+  a tag that could be moved.
+
+### Firebase emulator
+`firebase emulators:start --only hosting --project demo-…` serves `firebase.json` exactly as
+Firebase does (rewrites and headers), offline. A `demo-` project ID needs no Google account.

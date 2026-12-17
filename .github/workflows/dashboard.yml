@@ -1,5 +1,6 @@
 # HTH Insights dashboard: format, lint, type-check, unit tests, production build
-# and end-to-end tests (Playwright, with the API mocked).
+# and end-to-end tests (Playwright, with the API mocked). On main, a passing build
+# is deployed to Firebase Hosting (dashboard/docs/DEPLOY.md explains the setup).
 # Runs only when the dashboard (or this file) changes.
 name: Dashboard CI
 
@@ -9,13 +10,15 @@ on:
     paths: ['dashboard/**', '.github/workflows/dashboard.yml']
   pull_request:
     paths: ['dashboard/**', '.github/workflows/dashboard.yml']
+  workflow_dispatch: # "Run workflow" button: check and deploy main without a new commit
 
 permissions:
   contents: read
 
 concurrency:
   group: dashboard-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a pull request's run, but never stops a deploy halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -50,3 +53,28 @@ jobs:
           name: playwright-report
           path: dashboard/playwright-report
           retention-days: 7
+
+  deploy:
+    name: Deploy to Firebase Hosting
+    needs: check
+    # Only from main, and only once the Firebase project is set up (repository variable).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.details_url }}
+    steps:
+      - uses: actions/checkout@v7 # for firebase.json
+      - uses: actions/download-artifact@v7
+        with:
+          name: dashboard-dist # exactly the build that passed the checks
+          path: dashboard/dist/hth-insights/browser
+      - id: deploy
+        # v0.12.0, pinned to a commit because it receives the deploy key
+        uses: FirebaseExtended/action-hosting-deploy@9675c569445e7ef860256a127f0d62178652259b
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
+          entryPoint: dashboard
